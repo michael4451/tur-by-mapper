@@ -192,7 +192,7 @@
     <button id="btnRedo" title="Ctrl+Y">↷ חזור</button>
   </div>
   <div class="group">
-    <button id="btnSplitMode" title="כשמופעל: נגיעה בטקסט מסמנת מקום לחיתוך (מקטע בצד ימין, או סעיף בשולחן ערוך)">✂ מצב פיצול</button>
+    <button id="btnSplitMode" title="כשמופעל: נגיעה בטקסט של הטור / הבית יוסף מסמנת מקום לחיתוך">✂ מצב פיצול</button>
     <button id="btnCut" hidden disabled title="חיתוך במקום שסומן ב-✂ (Enter)">✔ חתוך כאן</button>
   </div>
   <div class="group">
@@ -217,7 +217,7 @@
   </section>
   <section id="saPane">
     <div class="pane-head">שולחן ערוך
-      <span class="hint mouse-only">לחיצה = בחירת חלק · Alt+לחיצה = חלוקת הסעיף</span><span class="hint touch-only">נגיעה = בחירת חלק</span>
+      <span class="hint mouse-only">לחיצה = בחירת חלק</span><span class="hint touch-only">נגיעה = בחירת חלק</span>
       <label><input type="checkbox" id="chkAssigned" checked> הצג משויכים</label>
       <label><input type="checkbox" id="chkComm"> מ"א / מ"ב</label>
     </div>
@@ -230,7 +230,7 @@
 
 <dialog id="helpDlg">
   <h2>איך עובדים</h2>
-  <p>בצד ימין – הטור / הבית יוסף, מחולק ל<b>מקטעים</b> (בהתחלה לפי הפסקאות). בצד שמאל – השולחן ערוך, כל סעיף הוא בהתחלה <b>חלק</b> אחד, ואפשר לחלק סעיף לכמה חלקים (למשל: דברי המחבר / הגהת הרמ"א). כל חלק בשו"ע יכול לקבל כמה מקטעים מהטור וכמה מהבית יוסף, והם מוצגים מתחתיו. "קבל את כל ההצעות" משייך בבת אחת לפי ההצעות האוטומטיות (ניתן לביטול).</p>
+  <p>בצד ימין – הטור / הבית יוסף, מחולק ל<b>מקטעים</b> (בהתחלה לפי הפסקאות). בצד שמאל – השולחן ערוך, מחולק לסעיפים (את טקסט השו"ע לא חותכים). כל סעיף יכול לקבל כמה מקטעים מהטור וכמה מהבית יוסף, והם מוצגים מתחתיו. "קבל את כל ההצעות" משייך בבת אחת לפי ההצעות האוטומטיות (ניתן לביטול).</p>
   <h3>שיוך: בחירה משני הצדדים ואז כפתור</h3>
   <p>1. לחץ על מקטע בטור / בבית יוסף (צד ימין).<br>
   2. לחץ על חלק בשולחן ערוך (צד שמאל).<br>
@@ -239,7 +239,6 @@
   אם המקטע הנבחר כבר משויך לחלק הנבחר, הכפתור הופך ל-<b>✂ בטל שיוך</b>. לחיצה על תווית משויכת (למשל <span class="chip" style="--h:137">א/2</span>) בוחרת את החלק הזה.</p>
   <table>
     <tr><td><b>פיצול מקטע</b></td><td>הפעל <b>✂ מצב פיצול</b>, לחץ במקום החיתוך (יופיע ✂) ואז <b>✔ חתוך כאן</b> למעלה או <kbd>Enter</kbd>. בלי מצב פיצול: <kbd>Alt</kbd>/<kbd>Ctrl</kbd>+לחיצה חותכת מיד, או סמן קטע בעכבר ו-<kbd>Enter</kbd>.</td></tr>
-    <tr><td><b>חלוקת סעיף בשו"ע</b></td><td>כמו פיצול מקטע: במצב פיצול לחץ במקום בטקסט הסעיף ואז <b>✔ חתוך כאן</b>; או <kbd>Alt</kbd>+לחיצה; או סמן קטע בסעיף ו-<kbd>Enter</kbd>. כפתור "מזג ↑" מאחד חלק עם הקודם (השיוכים עוברים אליו).</td></tr>
     <tr><td><b>מיזוג מקטעים</b></td><td><kbd>Backspace</kbd> – עם הקודם; כפתורי "מזג ↑ / ↓".</td></tr>
     <tr><td><b>בחירת חלק במקלדת</b></td><td>הקלדת אות הסעיף (<kbd>י</kbd><kbd>ב</kbd>) או מספרו (<kbd>1</kbd><kbd>2</kbd>) בוחרת את החלק הראשון של הסעיף. <kbd>0</kbd> = כללי/פתיחה. <kbd>=</kbd> / <kbd>+</kbd> בוחרים את החלק של המקטע הקודם / החלק שאחריו. (בחירה בלבד – השיוך ב"שייך" / רווח.)</td></tr>
     <tr><td><b>הצעה</b></td><td>לחיצה על "הצעה: …" בוחרת את החלק המוצע (בלי לשייך).</td></tr>
@@ -250,7 +249,7 @@
   </table>
   <p>לחיצה על מקטע משויך שמופיע מתחת לחלק בשו"ע קופצת אליו. <span class="warnmark">↺</span> = שויך לחלק מוקדם יותר מהמקטע שלפניו (לבדיקה).</p>
   <h3>במכשיר מגע (אייפד)</h3>
-  <p>נגיעה בטקסט בוחרת, בדיוק כמו לחיצה. לפיצול מקטע או חלוקת סעיף: הפעל <b>✂ מצב פיצול</b>, גע במקום החיתוך (יופיע ✂; נגיעה במקום אחר מזיזה אותו), ולחץ <b>✔ חתוך כאן</b> למעלה. אפשר להמשיך לחתוך; נגיעה נוספת ב-✂ מצב פיצול מכבה את המצב. מיזוג – בכפתורי "מזג".</p>
+  <p>נגיעה בטקסט בוחרת, בדיוק כמו לחיצה. לפיצול מקטע: הפעל <b>✂ מצב פיצול</b>, גע במקום החיתוך (יופיע ✂; נגיעה במקום אחר מזיזה אותו), ולחץ <b>✔ חתוך כאן</b> למעלה. אפשר להמשיך לחתוך; נגיעה נוספת ב-✂ מצב פיצול מכבה את המצב. מיזוג – בכפתורי "מזג".</p>
   <h3>שמירה וגיבוי</h3>
   <p>כל שינוי נשמר מיד <b>במכשיר הזה</b> (בדפדפן). בתפריט <b>☰ קבצים</b>:
   <b>💾 גיבוי לקובץ</b> שומר את כל השיוכים שבמכשיר לקובץ אחד; <b>📂 טעינה מקובץ</b> מכניס שיוכים מקובץ כזה – כך מעבירים עבודה בין המחשב לאייפד (לכל סימן נשמרת הגרסה החדשה יותר מבין השתיים). מומלץ לגבות מדי פעם: אם מוחקים את נתוני הדפדפן או את האפליקציה, השיוכים שבמכשיר נמחקים.</p>
@@ -908,8 +907,6 @@ function selectionIn(cls) {
 }
 function splitHere() {
   // a selection inside an SA piece -> split the seif
-  const sp = selectionIn("piece-text");
-  if (sp && !sp.bad) { window.getSelection().removeAllRanges(); return splitSASelection(sp); }
   const ss = selectionIn("seg-body");
   if (ss) {
     if (ss.bad) return status("סמן טקסט בתוך מקטע אחד בלבד");
@@ -1191,22 +1188,6 @@ $("#saList").addEventListener("click", e => {
   const id = pe.dataset.id;
   const btn = e.target.closest("button[data-sa]");
   if (btn) { if (btn.dataset.sa === "merge") mergeSA(id); return; }
-  if (splitMode) {
-    const te = e.target.closest(".piece-text");
-    const off = te && offsetFromPoint(e.clientX, e.clientY, te);
-    if (off == null) return;
-    const p = piece(id), lo = p.start + p.lead, k = snapStart(seifByN.get(p.n).text, lo + off) - lo;
-    if (p.n === 0 || k <= 0 || k >= p.text.length) return status(p.n === 0 ? "אין צורך לחלק את 'כללי'" : "אי אפשר לחתוך בתחילת או בסוף החלק");
-    saCaret = { id, off };
-    if (caret != null) { caret = null; renderCard(sel); }
-    renderSA(); updateCutBtn();
-    return;
-  }
-  if (e.altKey) {
-    const te = e.target.closest(".piece-text");
-    if (te) { const off = offsetFromPoint(e.clientX, e.clientY, te); if (off != null) splitSAat(id, off); }
-    return;
-  }
   if (window.getSelection()?.toString()) return;
   selectTarget(target === id ? null : id, { scroll: false });   // selection only; linking is done with the button
 });
