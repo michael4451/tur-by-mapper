@@ -62,6 +62,7 @@
   .tab.active { background: var(--accent-strong); color: #fff; border-color: var(--accent); }
   #progress { font-size: 13px; color: var(--muted); margin-inline-start: auto; }
   #setSelect { max-width: 190px; }
+  #btnFontDown { font-size: 12px; } #btnFontUp { font-size: 16px; font-weight: 600; }
   #btnSplitMode.on { background: var(--warn); color: #fff; border-color: var(--warn); }
   #btnCut { font-weight: 700; background: var(--ok); color: #fff; border-color: var(--ok); }
   #btnCut:disabled { background: var(--card); color: var(--muted); border-color: var(--line); }
@@ -145,7 +146,7 @@
   .sugg { border: 1px solid var(--sugg-bd); border-radius: 999px; padding: 1px 8px; color: var(--sugg-fg); cursor: pointer; font-size: 12.5px; }
   @media (hover: hover) { .sugg:hover { background: var(--accent-soft); } }
   .warnmark { color: var(--warn); font-weight: 700; cursor: help; }
-  .seg-body { font-family: var(--text-font); font-size: 19px; line-height: 1.75; white-space: pre-wrap; cursor: text; }
+  .seg-body { font-family: var(--text-font); font-size: calc(19px * var(--textScale, 1)); line-height: 1.75; white-space: pre-wrap; cursor: text; }
   .caret {
     display: inline-block; width: 0; height: 1.25em; vertical-align: -0.25em;
     border-inline-start: 3px solid var(--warn); margin-inline: 1px; position: relative; animation: blink 1s steps(1) infinite;
@@ -167,7 +168,7 @@
   .piece-head .pl { font-weight: 700; color: hsl(var(--h) 55% var(--plL)); }
   .piece-head .ptools { margin-inline-start: auto; display: flex; gap: 4px; }
   .piece-head button { font-size: 11.5px; padding: 1px 7px; }
-  .piece-text { font-family: var(--text-font); font-size: 16.5px; line-height: 1.6; white-space: pre-wrap; margin-top: 2px; }
+  .piece-text { font-family: var(--text-font); font-size: calc(16.5px * var(--textScale, 1)); line-height: 1.6; white-space: pre-wrap; margin-top: 2px; }
   .piece-text.general { color: var(--muted); font-family: var(--ui-font); font-size: 13px; }
   .alist { margin-top: 4px; font-size: 12.5px; }
   .alist:empty { display: none; }
@@ -228,6 +229,9 @@
   <div class="group">
     <button id="btnAcceptAll" title="משייך כל מקטע לא-משויך לחלק המוצע לו (ניתן לביטול)">קבל את כל ההצעות</button>
     <button id="btnMenu" title="גיבוי, טעינה מקובץ, ייצוא, שימוש בלי אינטרנט">☰ קבצים</button>
+    <span class="group" title="גודל הטקסט (טור, בית יוסף ושולחן ערוך)">
+      <button id="btnFontDown" aria-label="הקטנת הטקסט">א−</button><button id="btnFontUp" aria-label="הגדלת הטקסט">א+</button>
+    </span>
     <button id="btnTheme" title="מצב תצוגה: לפי המכשיר / בהיר / כהה">◐</button>
     <button id="btnHelp">? עזרה</button>
   </div>
@@ -1288,6 +1292,19 @@ $("#btnReset").onclick = resetMapping;
 $("#btnOffline").onclick = downloadAllTexts;
 $("#btnAcceptAll").onclick = acceptAll;
 $("#btnHelp").onclick = () => $("#helpDlg").showModal();
+/* size of the TR/BY and SA texts: 70%–200% */
+let textScale = LS.get("textScale") || 1;
+function applyTextScale(v, announce) {
+  textScale = Math.round(Math.min(2, Math.max(0.7, v)) * 10) / 10;
+  document.documentElement.style.setProperty("--textScale", textScale);
+  LS.set("textScale", textScale);
+  $("#btnFontDown").disabled = textScale <= 0.7; $("#btnFontUp").disabled = textScale >= 2;
+  drawLink();
+  if (announce) status("גודל הטקסט: " + Math.round(textScale * 100) + "%");
+}
+applyTextScale(textScale);
+$("#btnFontDown").onclick = e => { e.currentTarget.blur(); applyTextScale(textScale - 0.1, true); scrollSel(); };
+$("#btnFontUp").onclick = e => { e.currentTarget.blur(); applyTextScale(textScale + 0.1, true); scrollSel(); };
 /* theme: "auto" (the device setting), "light" or "dark" */
 const THEMES = { auto: "◐ אוטומטי", light: "☀ בהיר", dark: "☾ כהה" };
 function applyTheme(t) {
