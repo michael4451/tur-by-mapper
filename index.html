@@ -336,7 +336,6 @@ let comm = { MA: new Map(), MB: new Map() };
 let state = null;
 let activeDoc = "TR";
 let sel = 0, caret = null;
-let saCaret = null;       // split mode: the cut point picked in the SA, { id, off } (off = offset in the part's text)
 let target = null;        // selected SA piece id (left side)
 let undoStack = [], redoStack = [];
 let dirty = false;
@@ -431,7 +430,7 @@ async function selectSet(key) {
   undoStack = []; redoStack = []; target = null;
   const lastDoc = LS.get("lastDoc");
   activeDoc = docs[lastDoc] ? lastDoc : docs.TR ? "TR" : "BY";
-  sel = 0; caret = null; saCaret = null; dirty = false;
+  sel = 0; caret = null; dirty = false;
   invalidate(); buildFilter(); renderSA(); renderAll();
   $("#segPane").scrollTop = 0; $("#saPane").scrollTop = 0;
   updateSaveState();
@@ -920,7 +919,7 @@ function splitHere() {
     sel = first ? i + 1 : i; caret = null; renderAll(); scrollSel();
     return status("הקטע המסומן הפך למקטע נפרד");
   }
-  if (caret == null && !saCaret) return status(splitMode ? "גע קודם במקום שבו לחתוך" : "לחיתוך: ✂ מצב פיצול, בחירת מקום ו-Enter (או Alt+לחיצה)");
+  if (caret == null) return status(splitMode ? "גע קודם במקום שבו לחתוך" : "לחיתוך: ✂ מצב פיצול, בחירת מקום ו-Enter (או Alt+לחיצה)");
   confirmCut();
 }
 function mergePrev(i = sel) {
@@ -935,20 +934,7 @@ function mergePrev(i = sel) {
   });
   sel = i - 1; caret = null; renderAll(); scrollSel(); status("מוזג עם המקטע הקודם");
 }
-/* ---- SA piece split / merge ---- */
-function splitSAat(id, localStart, localEnd = null) {
-  const p = piece(id); if (!p) return;
-  const text = seifByN.get(p.n).text;
-  const lo = p.start + p.lead, hi = lo + p.text.length;
-  const pts = [snapStart(text, lo + localStart)];
-  if (localEnd != null) pts.push(snapEnd(text, lo + localEnd));
-  const valid = pts.filter(x => x > lo && x < hi);
-  if (!valid.length) return status("אי אפשר לחלק את הסעיף בתחילתו או בסופו");
-  if (p.n === 0) return status("אין צורך לחלק את 'כללי'");
-  mutate(() => { const c = state.SA.cuts[p.n] ||= []; for (const x of valid) if (!c.includes(x)) c.push(x); c.sort((a, b) => a - b); }, { sa: true });
-  status(`סעיף ${seifByN.get(p.n).label} חולק – כעת ${getPieces().byN.get(p.n).length} חלקים. השיוכים הקיימים נשארו בחלק הראשון.`, 4000);
-}
-function splitSASelection(sp) { splitSAat(sp.el.closest(".piece").dataset.id, sp.start, sp.end); }
+/* ---- SA pieces: the SA text is never cut; mergeSA only tidies mappings imported from older versions ---- */
 function mergeSA(id) {
   const p = piece(id); if (!p || p.part === 1) return;
   const prev = getPieces().byN.get(p.n)[p.part - 2];
@@ -1028,12 +1014,6 @@ function renderCard(i) {
   const el = document.querySelector(`.seg[data-i="${i}"]`); if (!el) return;
   const segs = getSegs(); el.outerHTML = cardHtml(segs[i], segs);
 }
-function pieceTextHtml(p) {
-  if (!saCaret || saCaret.id !== p.id) return esc(p.text);
-  const lo = p.start + p.lead, k = snapStart(seifByN.get(p.n).text, lo + saCaret.off) - lo;
-  if (k <= 0 || k >= p.text.length) return esc(p.text);
-  return esc(p.text.slice(0, k)) + '<span class="caret"></span>' + esc(p.text.slice(k));
-}
 function renderSA() {
   if (!state) return;
   const pane = $("#saPane"), top = pane.scrollTop;
@@ -1042,7 +1022,7 @@ function renderSA() {
     const arr = P.byN.get(s.n);
     const pieces = arr.map(p => {
       const multi = p.nparts > 1;
-      return `<div class="piece" data-id="${p.id}"><div class="piece-head">${multi ? `<span class="pl">חלק ${p.part}</span>` : ""}<span class="ptools">${p.part > 1 ? `<button data-sa="merge" title="איחוד עם החלק הקודם">מזג ↑</button>` : ""}</span></div><div class="piece-text${s.n === 0 ? " general" : ""}">${pieceTextHtml(p)}</div><div class="alist" data-alist="${p.id}"></div></div>`;
+      return `<div class="piece" data-id="${p.id}"><div class="piece-head">${multi ? `<span class="pl">חלק ${p.part}</span>` : ""}<span class="ptools">${p.part > 1 ? `<button data-sa="merge" title="איחוד עם החלק הקודם">מזג ↑</button>` : ""}</span></div><div class="piece-text${s.n === 0 ? " general" : ""}">${esc(p.text)}</div><div class="alist" data-alist="${p.id}"></div></div>`;
     }).join("");
     let c = "";
     if (show && s.n > 0) for (const k of ["MA", "MB"]) { const t = comm[k].get(s.n); if (t?.text) c += `<details class="comm"><summary>${k === "MA" ? "מגן אברהם" : "משנה ברורה"}</summary><div class="ctext">${esc(t.text)}</div></details>`; }
@@ -1091,7 +1071,6 @@ function renderTabs() {
   $("#docTitle").textContent = DOC_NAMES[activeDoc];
 }
 function renderAll() {
-  if (saCaret && !piece(saCaret.id)) saCaret = null;
   if (caret != null && !getSegs().some(g => caret > g.s && caret < g.e)) caret = null;
   updateCutBtn();
   const pane = $("#segPane"), top = pane.scrollTop;
@@ -1162,7 +1141,6 @@ $("#segList").addEventListener("click", e => {
       if (splitMode) {
         if (!canSplit(p)) { caret = null; selectSeg(i); updateCutBtn(); return status("אי אפשר לחתוך בתחילת או בסוף מקטע"); }
         const old = sel; sel = i; caret = p;
-        if (saCaret) { saCaret = null; renderSA(); }
         if (old !== i) renderCard(old);
         renderCard(i); updateSA(); updateCutBtn();
         return;
@@ -1195,15 +1173,14 @@ $("#btnLink").onclick = e => { e.currentTarget.blur(); linkPair(); };
 let splitMode = false;
 function setSplitMode(on) {
   splitMode = on; document.body.classList.toggle("splitmode", on); $("#btnSplitMode").classList.toggle("on", on);
-  if (!on) { const hadSA = !!saCaret; saCaret = null; caret = null; renderCard(sel); if (hadSA) renderSA(); }
+  if (!on) { caret = null; renderCard(sel); }
   updateCutBtn();
   if (on) status("מצב פיצול: גע במקום שבו לחתוך (יופיע ✂), ואז לחץ ✔ חתוך כאן למעלה.", 4500);
 }
 function updateCutBtn() {
-  const b = $("#btnCut"); b.hidden = !splitMode; b.disabled = caret == null && !saCaret;
+  const b = $("#btnCut"); b.hidden = !splitMode; b.disabled = caret == null;
 }
 function confirmCut() {
-  if (saCaret) { const { id, off } = saCaret; saCaret = null; splitSAat(id, off); updateCutBtn(); return; }
   if (caret == null) return status("גע קודם במקום שבו לחתוך");
   const p = caret, g = canSplit(p); caret = null;
   if (!g) { renderAll(); updateCutBtn(); return status("אי אפשר לחתוך בתחילת או בסוף מקטע"); }
@@ -1250,7 +1227,7 @@ document.addEventListener("keydown", e => {
     case "Tab": e.preventDefault(); jumpUnassigned(e.shiftKey ? -1 : 1); break;
     case "Backspace": e.preventDefault(); mergePrev(); break;
     case "Delete": e.preventDefault(); assign([], { advance: false }); break;
-    case "Escape": if (splitMode) setSplitMode(false); caret = null; saCaret = null; window.getSelection()?.removeAllRanges(); renderCard(sel); break;
+    case "Escape": if (splitMode) setSplitMode(false); caret = null; window.getSelection()?.removeAllRanges(); renderCard(sel); break;
     case "Space": e.preventDefault(); linkPair(); break;
     case "Equal": case "NumpadAdd": {
       e.preventDefault(); const p = prevAssigned(); if (!p) return status("אין מקטע משויך לפני מקטע זה");
@@ -1294,7 +1271,15 @@ window.addEventListener("beforeunload", e => { if (dirty) { flushSave(); e.preve
 (async () => {
   renderTabs();
   if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
-    navigator.serviceWorker.register("sw.js").catch(e => console.warn("service worker:", e));
+  {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(e => console.warn("service worker:", e));
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", async () => {
+      if (!hadController || reloading) return;      // first install: nothing to replace
+      reloading = true; await flushSave(); location.reload();
+    });
+  }
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   try { await loadIndex(); }
   catch (e) {
