@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="שיוך טור">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>שיוך טור ובית יוסף לסעיפי השולחן ערוך</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #fffdf8; --ink: #1f1d1a; --muted: #77716a; --line: #ddd6ca;
+    --accent: #2f5d8a; --accent-soft: #e3ecf5; --warn: #b5532a; --ok: #2e7d4f; --pin: #8a5a00;
+    --text-font: "David", "Frank Ruehl CLM", "Times New Roman", "Arial Hebrew", serif;
+    --ui-font: "Segoe UI", "Arial", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--ui-font); }
+  body { display: flex; flex-direction: column; height: 100dvh; touch-action: manipulation; -webkit-text-size-adjust: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  button, select, .btn {
+    font: inherit; font-size: 13.5px; padding: 5px 10px; border: 1px solid var(--line); background: #fff;
+    border-radius: 6px; cursor: pointer; color: var(--ink); white-space: nowrap;
+  }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; border-color: var(--line); }
+  header {
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  header .group { display: flex; gap: 6px; align-items: center; }
+  header label { font-size: 13.5px; display: flex; align-items: center; gap: 4px; }
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #progress { font-size: 13px; color: var(--muted); margin-inline-start: auto; }
+  #setSelect { max-width: 190px; }
+  #btnSplitMode.on { background: var(--warn); color: #fff; border-color: var(--warn); }
+  body.splitmode .seg-body, body.splitmode .piece-text { cursor: crosshair; }
+  body.splitmode #segList, body.splitmode #saList { -webkit-user-select: none; user-select: none; }
+  #btnMenu.warn { border-color: var(--warn); color: var(--warn); }
+  /* hints for mouse+keyboard vs. touch */
+  .touch-only { display: none; }
+  @media (pointer: coarse) {
+    .touch-only { display: inline; } .mouse-only { display: none; }
+    button, select, .btn { font-size: 15px; padding: 8px 12px; }
+    .seg-head .tools button, .piece-head button { font-size: 14px; padding: 5px 11px; }
+    .seg-head .tools { display: flex; }
+    .seg:not(.sel) .seg-head .tools { display: none; }
+    #btnLink { padding: 10px 20px; }
+  }
+  @media (max-width: 900px) { :root { --sideGap: 10px; } main { column-gap: 34px; } }
+  .menu-grid { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; margin: 10px 0 4px; }
+  .menu-grid button { justify-self: start; }
+  .menu-grid .note { color: var(--muted); font-size: 13.5px; }
+  #offlineBar { height: 6px; background: #eee8dc; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  #offlineBar i { display: block; height: 100%; background: var(--ok); width: 0; }
+  :root { --sideGap: clamp(20px, 6vw, 130px); }   /* margin between the texts and the window edges */
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 70px; min-height: 0; }
+  section { overflow: auto; min-height: 0; }
+  /* direction:ltr puts this pane's scrollbar at the window's right edge; the content stays right-to-left */
+  #segPane { direction: ltr; border-left: 1px solid var(--line); padding: 0 var(--sideGap) 40vh 12px; -webkit-overflow-scrolling: touch; }
+  #segPane > * { direction: rtl; }
+  /* the line connecting the selected segment and the selected SA part */
+  #linkLine { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; display: none; }
+  #linkLine path { fill: none; stroke-width: 3; stroke-linecap: round; }
+  #linkLine circle { stroke: #fff; stroke-width: 2; }
+  /* grey lines: the other links of the selected segment / of the selected SA part */
+  #llGrey path { stroke: #9a9a9a; stroke-width: 2; }
+  #llGrey circle { fill: #9a9a9a; stroke-width: 1.5; }
+  #saPane { padding: 0 12px 40vh var(--sideGap); background: #fbfaf6; }
+  .pane-head {
+    position: sticky; top: 0; z-index: 2; background: #fbfaf6; padding: 8px 0; display: flex; gap: 10px; flex-wrap: wrap;
+    align-items: center; border-bottom: 1px solid var(--line); margin-bottom: 8px; font-weight: 600;
+  }
+  #segPane .pane-head { background: var(--bg); }
+  .pane-head label { font-weight: 400; font-size: 13px; display: flex; gap: 4px; align-items: center; }
+  .hint { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+  #linkBar {
+    display: none; background: #fff; border: 2px solid var(--line); border-radius: 10px;
+    padding: 6px 10px; font-weight: 400; font-size: 14px; width: min(1000px, 100%); align-items: center; gap: 10px;
+  }
+  #linkBar.show { display: flex; }
+  /* the link bar sits centered on the screen, above both texts */
+  #linkRow { display: flex; justify-content: center; padding: 0 var(--sideGap); border-bottom: 1px solid var(--line); background: var(--bg); }
+  #linkRow:has(#linkBar.show) { padding-block: 8px; }
+  #linkBar .lb { flex: 1; min-width: 0; border-radius: 6px; padding: 3px 8px; background: #f3f1ec; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #linkBar .lb.on { color: var(--ink); }
+  #linkBar .lb b { margin-inline-end: 6px; }
+  #lbSeg.on { background: var(--accent-soft); }
+  #lbSa.on { background: #fff1d6; }
+  #btnLink { font-size: 15px; font-weight: 700; padding: 6px 16px; background: var(--ok); color: #fff; border-color: var(--ok); }
+  #btnLink.unlink { background: var(--warn); border-color: var(--warn); }
+  #btnLink:disabled { background: #fff; color: var(--muted); border-color: var(--line); }
+
+  /* segments */
+  .seg {
+    --h: 0; background: #fff; border: 1px solid var(--line); border-inline-start: 6px solid hsl(var(--h) 55% 55%);
+    border-radius: 8px; margin: 0 0 10px; padding: 6px 12px 10px;
+  }
+  .seg.unassigned { border-inline-start: 6px solid #d9d3c8; background: #fffefb; }
+  .seg.sel { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .seg.linked { background: #fffaee; }
+  .seg-head { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); min-height: 26px; flex-wrap: wrap; }
+  .seg-head .idx { font-variant-numeric: tabular-nums; min-width: 2.2em; }
+  .seg-head .tools { margin-inline-start: auto; display: none; gap: 4px; }
+  .seg.sel .seg-head .tools, .seg:hover .seg-head .tools { display: flex; }
+  .seg-head .tools button { font-size: 12px; padding: 2px 7px; }
+  .chip {
+    --h: 0; display: inline-block; padding: 1px 9px; border-radius: 999px; font-weight: 600; font-size: 13px;
+    background: hsl(var(--h) 60% 90%); color: hsl(var(--h) 55% 28%); border: 1px solid hsl(var(--h) 45% 70%); cursor: pointer;
+  }
+  .chip.none { background: #f1eee8; color: var(--muted); border-color: #e0dbd1; font-weight: 400; cursor: default; }
+  .sugg { border: 1px solid #c3cdd8; border-radius: 999px; padding: 1px 8px; color: #4b5d70; cursor: pointer; font-size: 12.5px; }
+  .sugg:hover { background: var(--accent-soft); }
+  .warnmark { color: var(--warn); font-weight: 700; cursor: help; }
+  .seg-body { font-family: var(--text-font); font-size: 19px; line-height: 1.75; white-space: pre-wrap; cursor: text; }
+  .caret {
+    display: inline-block; width: 0; height: 1.25em; vertical-align: -0.25em;
+    border-inline-start: 3px solid var(--warn); margin-inline: 1px; position: relative; animation: blink 1s steps(1) infinite;
+  }
+  .caret::before { content: "✂"; position: absolute; top: -1.1em; inset-inline-start: -0.55em; font-size: 13px; color: var(--warn); }
+  @keyframes blink { 50% { border-color: transparent; } }
+  .empty { color: var(--muted); padding: 40px 10px; text-align: center; line-height: 1.8; }
+
+  /* SA */
+  .seif { --h: 0; border: 1px solid var(--line); border-inline-start: 6px solid hsl(var(--h) 55% 55%); border-radius: 8px; background: #fff; margin-bottom: 8px; padding: 6px 10px 8px; }
+  .seif-head { display: flex; gap: 8px; align-items: center; font-weight: 700; }
+  .seif-head .counts { font-weight: 400; font-size: 12px; color: var(--muted); margin-inline-start: auto; }
+  .seif-head .counts b { color: var(--ink); }
+  .piece { border-radius: 6px; padding: 3px 6px 5px; margin: 3px -4px 0; cursor: pointer; }
+  .piece + .piece { border-top: 2px solid hsl(var(--h) 45% 80%); margin-top: 6px; padding-top: 6px; }
+  .piece:hover { background: #f5f8fb; }
+  .piece.is-target { outline: 3px solid var(--pin); background: #fff6e3; }
+  .piece-head { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
+  .piece-head .pl { font-weight: 700; color: hsl(var(--h) 55% 30%); }
+  .piece-head .ptools { margin-inline-start: auto; display: flex; gap: 4px; }
+  .piece-head button { font-size: 11.5px; padding: 1px 7px; }
+  .piece-text { font-family: var(--text-font); font-size: 16.5px; line-height: 1.6; white-space: pre-wrap; margin-top: 2px; }
+  .piece-text.general { color: var(--muted); font-family: var(--ui-font); font-size: 13px; }
+  .alist { margin-top: 4px; font-size: 12.5px; }
+  .alist:empty { display: none; }
+  .aitem { display: flex; gap: 6px; padding: 2px 6px; border-radius: 4px; background: #f7f5f0; margin-top: 2px; cursor: pointer; line-height: 1.45; }
+  .aitem:hover { background: var(--accent-soft); }
+  .aitem .ad { font-weight: 700; white-space: nowrap; color: var(--accent); }
+  .aitem .at { font-family: var(--text-font); font-size: 14.5px; color: #3b3833; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  details.comm { margin-top: 6px; font-size: 13px; }
+  details.comm summary { color: var(--accent); cursor: pointer; }
+  details.comm .ctext { font-family: var(--text-font); font-size: 15px; line-height: 1.55; white-space: pre-wrap; color: #3b3833; padding: 4px 0; }
+
+  #status {
+    position: fixed; bottom: 12px; left: 12px; background: #2b2925; color: #fff; padding: 7px 14px; border-radius: 8px;
+    font-size: 13.5px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 60vw; z-index: 20;
+  }
+  #status.show { opacity: .93; }
+  #typeahead {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--accent); color: #fff;
+    font-size: 44px; padding: 10px 28px; border-radius: 14px; display: none; z-index: 30; font-family: var(--text-font);
+  }
+  #saveState { font-size: 12.5px; color: var(--muted); }
+  #saveState.dirty { color: var(--warn); }
+  dialog { border: 1px solid var(--line); border-radius: 12px; max-width: 760px; padding: 18px 24px; line-height: 1.7; }
+  dialog h2 { margin-top: 0; }
+  dialog h3 { margin: 14px 0 4px; }
+  dialog kbd { background: #f1eee8; border: 1px solid #d8d1c4; border-radius: 4px; padding: 0 6px; font-family: var(--ui-font); font-size: 13px; }
+  dialog table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  dialog td { padding: 3px 6px; border-bottom: 1px solid #eee; vertical-align: top; }
+  dialog td:first-child { white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group">
+    <select id="partSelect" title="חלק בשולחן ערוך"></select>
+    <button id="btnPrevSet" title="הסימן הקודם">→</button>
+    <select id="setSelect" title="סימן (✓ = יש בו שיוך)"></select>
+    <button id="btnNextSet" title="הסימן הבא">←</button>
+  </div>
+  <div class="group">
+    <button class="tab" data-doc="TR">טור</button>
+    <button class="tab" data-doc="BY">בית יוסף</button>
+  </div>
+  <div class="group">
+    <button id="btnUndo" title="Ctrl+Z">↶ בטל</button>
+    <button id="btnRedo" title="Ctrl+Y">↷ חזור</button>
+  </div>
+  <div class="group">
+    <button id="btnSplitMode" title="כשמופעל: נגיעה בטקסט מפצלת אותו במקום הזה (מקטע בצד ימין, או סעיף בשולחן ערוך)">✂ מצב פיצול</button>
+  </div>
+  <div class="group">
+    <select id="filterSelect" title="סינון מקטעים"></select>
+    <label title="אחרי שיוך עבור אוטומטית למקטע הבא"><input type="checkbox" id="chkAdvance"> התקדם אוטומטית</label>
+  </div>
+  <div class="group">
+    <button id="btnAcceptAll" title="משייך כל מקטע לא-משויך לחלק המוצע לו (ניתן לביטול)">קבל את כל ההצעות</button>
+    <button id="btnMenu" title="גיבוי, טעינה מקובץ, ייצוא, שימוש בלי אינטרנט">☰ קבצים</button>
+    <button id="btnHelp">? עזרה</button>
+  </div>
+  <span id="saveState"></span>
+  <div id="progress"></div>
+</header>
+<div id="linkRow"><div id="linkBar"><span class="lb" id="lbSeg"></span><span>⟷</span><span class="lb" id="lbSa"></span><button id="btnLink" title="רווח">🔗 שייך</button></div></div>
+<main>
+  <section id="segPane">
+    <div class="pane-head" id="segHead"><span id="docTitle">טור</span>
+      <span class="hint mouse-only">לחיצה בטקסט + Enter = פיצול · Alt+לחיצה = פיצול מיידי</span><span class="hint touch-only">לפיצול: ✂ מצב פיצול ונגיעה בטקסט</span>
+    </div>
+    <div id="segList"><div class="empty" id="welcome">טוען…</div></div>
+  </section>
+  <section id="saPane">
+    <div class="pane-head">שולחן ערוך
+      <span class="hint mouse-only">לחיצה = בחירת חלק · Alt+לחיצה = חלוקת הסעיף</span><span class="hint touch-only">נגיעה = בחירת חלק</span>
+      <label><input type="checkbox" id="chkAssigned" checked> הצג משויכים</label>
+      <label><input type="checkbox" id="chkComm"> מ"א / מ"ב</label>
+    </div>
+    <div id="saList"></div>
+  </section>
+</main>
+<svg id="linkLine" aria-hidden="true"><g id="llGrey"></g><path id="llPath"/><circle id="llA" r="6"/><circle id="llB" r="6"/></svg>
+<div id="status"></div>
+<div id="typeahead"></div>
+
+<dialog id="helpDlg">
+  <h2>איך עובדים</h2>
+  <p>בצד ימין – הטור / הבית יוסף, מחולק ל<b>מקטעים</b> (בהתחלה לפי הפסקאות). בצד שמאל – השולחן ערוך, כל סעיף הוא בהתחלה <b>חלק</b> אחד, ואפשר לחלק סעיף לכמה חלקים (למשל: דברי המחבר / הגהת הרמ"א). כל חלק בשו"ע יכול לקבל כמה מקטעים מהטור וכמה מהבית יוסף, והם מוצגים מתחתיו. "קבל את כל ההצעות" משייך בבת אחת לפי ההצעות האוטומטיות (ניתן לביטול).</p>
+  <h3>שיוך: בחירה משני הצדדים ואז כפתור</h3>
+  <p>1. לחץ על מקטע בטור / בבית יוסף (צד ימין).<br>
+  2. לחץ על חלק בשולחן ערוך (צד שמאל).<br>
+  3. לחץ <b>🔗 שייך</b> בשורה שלמעלה (או <kbd>רווח</kbd>). לחיצה לבד אף פעם לא משייכת.<br>
+  החלק שנבחר בשו"ע נשאר בחור, כך שאפשר לבחור מקטע נוסף (גם בלשונית השנייה) וללחוץ שוב "שייך" – וכך לצרף לאותו חלק כמה מקטעים מהטור וכמה מהבית יוסף.<br>
+  אם המקטע הנבחר כבר משויך לחלק הנבחר, הכפתור הופך ל-<b>✂ בטל שיוך</b>. לחיצה על תווית משויכת (למשל <span class="chip" style="--h:137">א/2</span>) בוחרת את החלק הזה.</p>
+  <table>
+    <tr><td><b>פיצול מקטע</b></td><td>לחץ בטקסט (יופיע ✂) ו-<kbd>Enter</kbd>; או <kbd>Alt</kbd>/<kbd>Ctrl</kbd>+לחיצה; או סמן קטע בעכבר ו-<kbd>Enter</kbd>.</td></tr>
+    <tr><td><b>חלוקת סעיף בשו"ע</b></td><td><kbd>Alt</kbd>+לחיצה בטקסט הסעיף במקום הרצוי; או סמן קטע בסעיף ו-<kbd>Enter</kbd>. כפתור "מזג ↑" מאחד חלק עם הקודם (השיוכים עוברים אליו).</td></tr>
+    <tr><td><b>מיזוג מקטעים</b></td><td><kbd>Backspace</kbd> – עם הקודם; כפתורי "מזג ↑ / ↓".</td></tr>
+    <tr><td><b>בחירת חלק במקלדת</b></td><td>הקלדת אות הסעיף (<kbd>י</kbd><kbd>ב</kbd>) או מספרו (<kbd>1</kbd><kbd>2</kbd>) בוחרת את החלק הראשון של הסעיף. <kbd>0</kbd> = כללי/פתיחה. <kbd>=</kbd> / <kbd>+</kbd> בוחרים את החלק של המקטע הקודם / החלק שאחריו. (בחירה בלבד – השיוך ב"שייך" / רווח.)</td></tr>
+    <tr><td><b>הצעה</b></td><td>לחיצה על "הצעה: …" בוחרת את החלק המוצע (בלי לשייך).</td></tr>
+    <tr><td><kbd>רווח</kbd></td><td>כמו הכפתור 🔗 שייך / ✂ בטל שיוך.</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>הסרת כל השיוכים של המקטע.</td></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Tab</kbd></td><td>מעבר בין מקטעים; Tab – המקטע הבא שלא שויך.</td></tr>
+    <tr><td><kbd>Ctrl+Z</kbd> <kbd>Ctrl+Y</kbd></td><td>בטל / חזור – על כל פעולה, כולל פיצולים, מיזוגים וחלוקת סעיפים.</td></tr>
+  </table>
+  <p>לחיצה על מקטע משויך שמופיע מתחת לחלק בשו"ע קופצת אליו. <span class="warnmark">↺</span> = שויך לחלק מוקדם יותר מהמקטע שלפניו (לבדיקה).</p>
+  <h3>במכשיר מגע (אייפד)</h3>
+  <p>נגיעה בטקסט בוחרת, בדיוק כמו לחיצה. לפיצול מקטע או חלוקת סעיף: הפעל <b>✂ מצב פיצול</b> ונגע במקום הרצוי בטקסט (אפשר כמה פעמים); נגיעה נוספת בכפתור מכבה את המצב. מיזוג – בכפתורי "מזג".</p>
+  <h3>שמירה וגיבוי</h3>
+  <p>כל שינוי נשמר מיד <b>במכשיר הזה</b> (בדפדפן). בתפריט <b>☰ קבצים</b>:
+  <b>💾 גיבוי לקובץ</b> שומר את כל השיוכים שבמכשיר לקובץ אחד; <b>📂 טעינה מקובץ</b> מכניס שיוכים מקובץ כזה – כך מעבירים עבודה בין המחשב לאייפד (לכל סימן נשמרת הגרסה החדשה יותר מבין השתיים). מומלץ לגבות מדי פעם: אם מוחקים את נתוני הדפדפן או את האפליקציה, השיוכים שבמכשיר נמחקים.</p>
+  <p><b>שימוש בלי אינטרנט:</b> כל סימן שפתחת נשמר במכשיר. כדי שכל הטקסטים יהיו זמינים גם בלי רשת – "הורד את כל הטקסטים" בתפריט (פעם אחת, כשיש אינטרנט). באייפד: פתח את האתר ב-Safari ← שיתוף ← "הוסף למסך הבית", ופתח את האפליקציה משם.</p>
+  <p><b>ייצוא טקסטים:</b> יוצר קבצי טקסט של הסימן הנוכחי: הטור והבית יוסף מחולקים לפי סעיפים (בפורמט "סעיף א"), וקובץ משולב – כל חלק בשו"ע ואחריו הטור והבית יוסף שלו.</p>
+  <form method="dialog" style="text-align:left"><button>סגור</button></form>
+</dialog>
+
+<dialog id="menuDlg">
+  <h2>קבצים ושמירה</h2>
+  <div class="menu-grid">
+    <button id="btnBackup">💾 גיבוי לקובץ</button><span class="note">כל השיוכים שבמכשיר, בקובץ אחד. <span id="lastBackup"></span></span>
+    <button id="btnImport">📂 טעינה מקובץ</button><span class="note">שיוכים מקובץ גיבוי (גם ממכשיר אחר). לכל סימן נשמרת הגרסה החדשה יותר.</span>
+    <button id="btnExport">⬇ ייצוא טקסטים</button><span class="note">קבצי טקסט של הסימן הנוכחי, מחולקים לפי סעיפים.</span>
+    <button id="btnReset">✨ התחל מחדש</button><span class="note">מוחק את השיוך של הסימן הנוכחי ומתחיל מאפס (אפשר לבטל ב-↶).</span>
+    <button id="btnOffline">⬇ הורד את כל הטקסטים</button><span class="note"><span id="offlineInfo"></span><div id="offlineBar"><i></i></div></span>
+  </div>
+  <p class="note" id="storageInfo" style="color:var(--muted);font-size:13px"></p>
+  <input type="file" id="importFile" accept=".json,application/json" multiple hidden>
+  <form method="dialog" style="text-align:left"><button>סגור</button></form>
+</dialog>
+
+<script>
+"use strict";
+/* ============================== utilities ============================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const DOC_NAMES = { TR: "טור", BY: "בית יוסף" };
+const DOC_SHORT = { TR: "טור", BY: "ב\"י" };
+const HEB_VAL = { "א":1,"ב":2,"ג":3,"ד":4,"ה":5,"ו":6,"ז":7,"ח":8,"ט":9,"י":10,"כ":20,"ך":20,"ל":30,"מ":40,"ם":40,"נ":50,"ן":50,"ס":60,"ע":70,"פ":80,"ף":80,"צ":90,"ץ":90,"ק":100,"ר":200,"ש":300,"ת":400 };
+const gematria = s => [...s].reduce((n, ch) => n + (HEB_VAL[ch] || 0), 0);
+const HEB_SPECIAL = { 270: "ער", 272: "ערב", 275: "ערה", 304: "דש", 344: "שדמ" };
+function toHeb(n) {
+  if (n === 0) return "כללי";
+  let out = "";
+  if (HEB_SPECIAL[n]) return HEB_SPECIAL[n];
+  for (const [v, l] of [[400,"ת"],[300,"ש"],[200,"ר"],[100,"ק"]]) while (n >= v) { out += l; n -= v; }
+  if (n === 15) return out + "טו";
+  if (n === 16) return out + "טז";
+  return out + ["", "י","כ","ל","מ","נ","ס","ע","פ","צ"][Math.floor(n / 10)] + ["", "א","ב","ג","ד","ה","ו","ז","ח","ט"][n % 10];
+}
+const hebLabel = n => { const h = toHeb(n); return h.length === 1 ? h + "'" : h.slice(0, -1) + '"' + h.slice(-1); };
+const hue = n => n === 0 ? 30 : (n * 137.508) % 360;
+const nOf = id => +String(id).split(".")[0];
+function hash(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16); }
+let statusTimer;
+function status(msg, ms = 2600) { const el = $("#status"); el.textContent = msg; el.classList.add("show"); clearTimeout(statusTimer); statusTimer = setTimeout(() => el.classList.remove("show"), ms); }
+const isWS = ch => ch === " " || ch === "\n" || ch === "\t" || ch === "\r" || ch === " ";
+
+/* ============================== storage helpers ==============================
+   The mappings are kept in this browser, in IndexedDB "tbweb" (one record per siman, key "P-1_S-308"). */
+function idbOpen() {
+  return idbOpen.p ||= new Promise((res, rej) => {
+    const r = indexedDB.open("tbweb", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("maps");
+    r.onsuccess = () => res(r.result); r.onerror = () => { idbOpen.p = null; rej(r.error); };
+  });
+}
+async function idbReq(mode, fn) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("maps", mode), r = fn(tx.objectStore("maps"));
+    tx.oncomplete = () => res(r?.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+  });
+}
+const mapGet = key => idbReq("readonly", st => st.get(key));
+const mapPut = (key, val) => idbReq("readwrite", st => st.put(val, key));
+const mapAll = () => idbReq("readonly", st => st.getAll());
+const mapKeys = () => idbReq("readonly", st => st.getAllKeys());
+const LS = { get(k) { try { return JSON.parse(localStorage.getItem("tbweb:" + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem("tbweb:" + k, JSON.stringify(v)); } catch (e) { console.warn(e); } } };
+
+/* ============================== app state ============================== */
+let INDEX = null;         // data/index.json: the parts, their simanim and the data files holding them
+let sets = {};            // key "P-1_S-308" -> { key, part, n, label, books: ["TR","BY","SA",...] }
+let savedKeys = new Set(); // simanim that have a mapping on this device
+let curKey = null;
+let docs = {};            // TR/BY -> { name, body, hash }
+let seifim = [];          // [{ n, label, text }]
+let seifByN = new Map();
+let saHash = "";
+let comm = { MA: new Map(), MB: new Map() };
+// state: { TR: {cuts:[], assign:{start:[pieceId]}}, BY: {...}, SA: {cuts:{n:[offsets]}} }
+// pieceId = "<seif number>.<start offset within the seif text>", e.g. "3.0", "3.412"
+let state = null;
+let activeDoc = "TR";
+let sel = 0, caret = null;
+let target = null;        // selected SA piece id (left side)
+let undoStack = [], redoStack = [];
+let dirty = false;
+let segCache = null, pieceCache = null;
+const suggCache = new Map();
+
+/* ============================== loading ============================== */
+const setKey = (p, n) => `P-${p}_S-${n}`;
+function setOptionText(st) {
+  const miss = ["TR", "BY"].filter(x => !st.books.includes(x)).map(x => DOC_NAMES[x]);
+  return `${hebLabel(st.n)} (${st.n})${savedKeys.has(st.key) ? " ✓" : ""}${miss.length ? " – חסר " + miss.join(", ") : ""}`;
+}
+async function loadIndex() {
+  const r = await fetch("data/index.json");
+  if (!r.ok) throw new Error("data/index.json: " + r.status);
+  INDEX = await r.json(); sets = {};
+  for (const [p, info] of Object.entries(INDEX.parts)) for (const [n, books] of Object.entries(info.simanim)) {
+    const b = books.split(" ");
+    if (b.includes("SA")) sets[setKey(p, n)] = { key: setKey(p, n), part: +p, n: +n, label: `${info.name} ${hebLabel(+n)}`, books: b };
+  }
+  $("#partSelect").innerHTML = Object.entries(INDEX.parts).map(([p, info]) => `<option value="${p}">${esc(info.name)}</option>`).join("");
+}
+let shownPart = null;
+function refreshSetSelect(part) {
+  shownPart = part; $("#partSelect").value = part;
+  const list = Object.values(sets).filter(x => x.part === +part).sort((a, b) => a.n - b.n);
+  $("#setSelect").innerHTML = list.map(x => `<option value="${x.key}">${esc(setOptionText(x))}</option>`).join("");
+  if (curKey && sets[curKey]?.part === +part) $("#setSelect").value = curKey;
+  return list.map(x => x.key);
+}
+function markSaved(key) {
+  if (savedKeys.has(key)) return;
+  savedKeys.add(key);
+  const o = $("#setSelect").querySelector(`option[value="${key}"]`); if (o) o.textContent = setOptionText(sets[key]);
+}
+// the texts of one siman: from the data file holding it (kept on the device after the first time)
+const chunkMemo = new Map();
+function chunkUrl(st) { return "data/" + INDEX.parts[st.part].chunks[Math.floor(st.n / INDEX.chunkSize)]; }
+async function fetchChunk(url) {
+  if (!chunkMemo.has(url)) chunkMemo.set(url, (async () => {
+    let r = "caches" in window ? await caches.match(url).catch(() => null) : null;
+    if (!r) {
+      r = await fetch(url);
+      if (!r.ok) throw new Error(url + ": " + r.status);
+      if ("caches" in window) await caches.open(DATA_CACHE).then(c => c.put(url, r.clone())).catch(() => {});
+    }
+    return r.json();
+  })().catch(e => { chunkMemo.delete(url); throw e; }));
+  return chunkMemo.get(url);
+}
+async function getTexts(key) { const st = sets[key]; return (await fetchChunk(chunkUrl(st)))[st.n]; }
+function stripHeader(text) {
+  const lines = text.split("\n");
+  if (lines.length > 1 && lines[0].trim() && lines[0].trim().length <= 20 && !/^סעיף/.test(lines[0].trim())) lines.shift();
+  return lines.join("\n").replace(/^\s+/, "").replace(/\s+$/, "");
+}
+function parseBySeif(text) {
+  const map = new Map(), order = []; let cur = null;
+  for (const line of text.split("\n")) {
+    const m = line.trim().match(/^סעיף\s+([א-ת"'׳״]+)\s*$/);
+    if (m) { const label = m[1].replace(/["'׳״]/g, ""); cur = { n: gematria(label), label, lines: [] }; order.push(cur); continue; }
+    if (cur) cur.lines.push(line);
+  }
+  for (const s of order) { s.text = s.lines.join("\n").replace(/\n{3,}/g, "\n\n").trim(); delete s.lines; map.set(s.n, s); }
+  return { map, order };
+}
+function defaultCuts(body) {
+  const cuts = [], re = /\n\s*\n/g; let m;
+  while ((m = re.exec(body))) { const p = m.index + m[0].length; if (p > 0 && p < body.length) cuts.push(p); }
+  return cuts;
+}
+async function selectSet(key) {
+  await flushSave();
+  const set = sets[key]; if (!set) return;
+  let texts;
+  try { texts = await getTexts(key); }
+  catch (e) { status("לא ניתן לטעון את " + set.label + (navigator.onLine ? "" : " – אין חיבור לאינטרנט, והסימן הזה עוד לא הורד למכשיר"), 6000); if (curKey) refreshSetSelect(sets[curKey].part); return; }
+  curKey = key; LS.set("lastSet", key); LS.set("lastSet:" + set.part, key);
+  if (shownPart !== set.part) refreshSetSelect(set.part); else $("#setSelect").value = key;
+  docs = {};
+  for (const k of ["TR", "BY"]) if (texts[k] != null) {
+    const body = stripHeader(texts[k]);
+    docs[k] = { name: `${key}_${k}.txt`, body, hash: hash(body) };
+  }
+  const sa = parseBySeif(texts.SA);
+  seifim = [{ n: 0, label: "כללי", text: "פתיחה / דברים כלליים שאינם שייכים לסעיף מסוים" }, ...sa.order];
+  seifByN = new Map(seifim.map(s => [s.n, s]));
+  saHash = hash(seifim.map(s => s.n + ":" + s.text).join("|"));
+  comm = { MA: new Map(), MB: new Map() };
+  for (const k of ["MA", "MB"]) if (texts[k] != null) comm[k] = parseBySeif(texts[k]).map;
+  state = await loadMapping(key);
+  undoStack = []; redoStack = []; target = null;
+  const lastDoc = LS.get("lastDoc");
+  activeDoc = docs[lastDoc] ? lastDoc : docs.TR ? "TR" : "BY";
+  sel = 0; caret = null; dirty = false;
+  invalidate(); buildFilter(); renderSA(); renderAll();
+  $("#segPane").scrollTop = 0; $("#saPane").scrollTop = 0;
+  updateSaveState();
+}
+
+/* ============================== SA pieces ============================== */
+function getPieces() {
+  if (pieceCache && pieceCache.sa === state.SA) return pieceCache;
+  const list = [], byId = new Map(), byN = new Map();
+  for (const s of seifim) {
+    const b = [0, ...(s.n > 0 ? (state.SA.cuts[s.n] || []) : []), s.text.length], arr = [];
+    for (let k = 0; k < b.length - 1; k++) {
+      const st = b[k], en = b[k + 1], raw = s.text.slice(st, en), lead = raw.length - raw.trimStart().length;
+      arr.push({ id: `${s.n}.${st}`, n: s.n, start: st, end: en, lead, text: raw.trim(), part: k + 1, nparts: b.length - 1 });
+    }
+    for (const p of arr) {
+      p.label = (s.n === 0 ? "כללי" : s.label) + (arr.length > 1 ? "/" + p.part : "");
+      p.header = s.n === 0 ? "כללי" : "סעיף " + s.label + (arr.length > 1 ? ` (חלק ${p.part})` : "");
+      p.order = list.length; list.push(p); byId.set(p.id, p);
+    }
+    byN.set(s.n, arr);
+  }
+  return (pieceCache = { sa: state.SA, list, byId, byN });
+}
+const piece = id => getPieces().byId.get(id);
+const firstPiece = n => getPieces().byN.get(n)?.[0];
+const pLabel = id => piece(id)?.label ?? id;
+
+/* ============================== persistence ============================== */
+function emptyState() {
+  const st = { SA: { cuts: {} } };
+  for (const k of ["TR", "BY"]) if (docs[k]) st[k] = { cuts: defaultCuts(docs[k].body), assign: {} };
+  return st;
+}
+function mappingFromState() {
+  const P = getPieces();
+  const out = {
+    format: "tur-by-seif-mapping", version: 2, set: curKey, savedAt: new Date().toISOString(),
+    sa: { hash: saHash, pieces: P.list.map(p => ({ id: p.id, n: p.n, seif: p.n ? seifByN.get(p.n).label : "כללי", part: p.part, of: p.nparts, start: p.start, end: p.end, text: p.text })) },
+    docs: {}
+  };
+  for (const k of ["TR", "BY"]) if (state[k]) {
+    const d = docs[k];
+    out.docs[k] = {
+      file: d.name, hash: d.hash, length: d.body.length,
+      segments: getSegsFor(k).map(g => ({ start: g.s, end: g.e, targets: g.targets.map(id => { const p = piece(id); return { id, n: p.n, seif: p.n ? seifByN.get(p.n).label : "כללי", part: p.part }; }), text: g.text }))
+    };
+  }
+  return out;
+}
+function stateFromMapping(j) {
+  const st = emptyState(), problems = [];
+  const saOk = j?.sa?.hash === saHash;
+  if (saOk) for (const p of j.sa.pieces) if (p.start > 0 && seifByN.has(p.n)) (st.SA.cuts[p.n] ||= []).push(p.start);
+  for (const n in st.SA.cuts) st.SA.cuts[n].sort((a, b) => a - b);
+  if (j?.sa && !saOk) problems.push("השולחן ערוך (חלוקת הסעיפים לחלקים אופסה; השיוכים הועברו לסעיף השלם)");
+  const tmp = state; state = st; pieceCache = null; const P = getPieces(); state = tmp;
+  for (const k of ["TR", "BY"]) {
+    const md = j?.docs?.[k]; if (!md || !st[k]) continue;
+    if (md.hash !== docs[k].hash || md.length !== docs[k].body.length) { problems.push(DOC_NAMES[k] + " (השיוך שלו לא נטען)"); continue; }
+    const cuts = [], assign = {};
+    for (const s of md.segments) {
+      if (s.start > 0) cuts.push(s.start);
+      let ids = [];
+      if (s.targets) ids = s.targets.map(t => saOk && P.byId.has(t.id) ? t.id : `${t.n}.0`);
+      else if (s.seifim) ids = s.seifim.map(x => `${typeof x === "number" ? x : x.n}.0`);  // version 1
+      ids = [...new Set(ids.filter(id => P.byId.has(id)))];
+      if (ids.length) assign[s.start] = ids;
+    }
+    st[k] = { cuts: cuts.sort((a, b) => a - b), assign };
+  }
+  pieceCache = null;
+  return { st, problems };
+}
+/* ---- saving on this device ---- */
+async function loadMapping(key) {
+  let j = null;
+  try { j = await mapGet(key); } catch (e) { console.error(e); status("שגיאה בקריאת השיוך מהמכשיר: " + e.message, 6000); }
+  if (!j) return emptyState();
+  const { st, problems } = stateFromMapping(j);
+  if (problems.length) alert(`שים לב: הטקסט השתנה מאז שנשמר השיוך:\n• ${problems.join("\n• ")}`);
+  return st;
+}
+let saveTimer = null, saving = null;
+function scheduleSave() {
+  dirty = true; updateSaveState();
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400);
+}
+async function saveNow() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!curKey || !state || !dirty) return;
+  const key = curKey, rec = mappingFromState();
+  dirty = false;
+  try { await (saving = mapPut(key, rec)); markSaved(key); }
+  catch (e) { console.error(e); dirty = true; status("שגיאה בשמירה במכשיר: " + e.message, 8000); }
+  saving = null; updateSaveState();
+}
+async function flushSave() { if (saveTimer || dirty) await saveNow(); else if (saving) await saving; }
+function updateSaveState() {
+  const el = $("#saveState");
+  if (!state) { el.textContent = ""; return; }
+  el.textContent = dirty ? "● שומר…" : "✓ נשמר במכשיר"; el.classList.toggle("dirty", dirty);
+}
+function download(name, content, type = "text/plain;charset=utf-8") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const isTouch = matchMedia("(pointer: coarse)").matches;
+// several files: on the iPad the share sheet ("Save to Files"), elsewhere ordinary downloads
+async function saveFiles(files) {
+  if (isTouch && navigator.canShare) {
+    const fl = files.map(([n, c]) => new File([c], n, { type: "text/plain" }));
+    if (navigator.canShare({ files: fl })) {
+      try { await navigator.share({ files: fl }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+  }
+  for (const [n, c] of files) { download(n, c); await new Promise(r => setTimeout(r, 400)); }
+}
+const today = () => new Date().toISOString().slice(0, 10);
+async function backupAll() {
+  await flushSave();
+  const all = (await mapAll()).filter(m => m?.format === "tur-by-seif-mapping");
+  if (!all.length) return status("אין עדיין שיוכים במכשיר לגבות");
+  const data = JSON.stringify({ format: "tur-by-seif-backup", version: 1, exportedAt: new Date().toISOString(), count: all.length, mappings: all });
+  const name = `שיוכים_${today()}.json`;
+  if (isTouch && navigator.canShare) {
+    const f = new File([data], name, { type: "application/json" });
+    if (navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); LS.set("lastBackup", Date.now()); return updateMenu(); }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+  }
+  download(name, data, "application/json");
+  LS.set("lastBackup", Date.now()); updateMenu();
+  status(`נשמר קובץ גיבוי עם ${all.length} סימנים: ${name}`, 5000);
+}
+async function importFiles(fileList) {
+  await flushSave();
+  const found = [];
+  for (const f of fileList) {
+    try {
+      const j = JSON.parse(await f.text());
+      if (j?.format === "tur-by-seif-backup") found.push(...(j.mappings || []));
+      else if (j?.format === "tur-by-seif-mapping") found.push(j);
+      else alert("הקובץ אינו קובץ שיוך או גיבוי של התוכנה: " + f.name);
+    } catch { alert("לא ניתן לקרוא את הקובץ " + f.name); }
+  }
+  let added = 0, older = 0, unknown = 0, reloadCur = false;
+  for (const m of found) {
+    if (m?.format !== "tur-by-seif-mapping" || !m.set) continue;
+    if (!sets[m.set]) { unknown++; continue; }
+    const cur = await mapGet(m.set);
+    if (cur && (cur.savedAt || "") >= (m.savedAt || "")) { older++; continue; }
+    await mapPut(m.set, m); markSaved(m.set); added++;
+    if (m.set === curKey) reloadCur = true;
+  }
+  if (reloadCur) await selectSet(curKey);
+  const parts = [`נטענו ${added} סימנים`];
+  if (older) parts.push(`${older} לא נטענו כי הגרסה שבמכשיר חדשה יותר או זהה`);
+  if (unknown) parts.push(`${unknown} שייכים לסימנים שאין להם טקסט`);
+  alert(parts.join("\n"));
+}
+const crlf = s => s.replace(/\r?\n/g, "\r\n");
+function buildExportText(k) {
+  const segs = getSegsFor(k), parts = [];
+  for (const p of getPieces().list) {
+    const items = segs.filter(g => g.targets.includes(p.id));
+    if (items.length) parts.push(p.header + "\n" + items.map(g => g.text).join("\n\n"));
+  }
+  const un = segs.filter(g => !g.targets.length);
+  if (un.length) parts.push("לא משויך\n" + un.map(g => g.text).join("\n\n"));
+  return crlf(parts.join("\n\n"));
+}
+function buildCombined() {
+  const out = [];
+  for (const p of getPieces().list) {
+    let block = `=== ${p.header} ===\nשולחן ערוך:\n${p.text}`;
+    for (const k of ["TR", "BY"]) if (state[k]) {
+      const items = getSegsFor(k).filter(g => g.targets.includes(p.id));
+      if (items.length) block += `\n\n${DOC_NAMES[k]}:\n` + items.map(g => g.text).join("\n\n");
+    }
+    out.push(block);
+  }
+  return crlf(out.join("\n\n"));
+}
+async function exportAll() {
+  if (!state) return;
+  const unassigned = [];
+  for (const k of ["TR", "BY"]) if (state[k]) { const u = getSegsFor(k).filter(g => !g.targets.length).length; if (u) unassigned.push(`${DOC_NAMES[k]}: ${u}`); }
+  if (unassigned.length && !confirm(`יש מקטעים שעדיין לא שויכו (${unassigned.join(", ")}).\nהם יופיעו בקובץ תחת "לא משויך". להמשיך בייצוא?`)) return;
+  const files = [[`${curKey}_combined.txt`, "\uFEFF" + buildCombined()]];
+  for (const k of ["TR", "BY"]) if (state[k]) files.push([`${curKey}_${k}_seifim.txt`, "\uFEFF" + buildExportText(k)]);
+  await saveFiles(files);
+}
+function resetMapping() {
+  if (!state) return;
+  if (!confirm(`למחוק את השיוך של ${sets[curKey].label} ולהתחיל מאפס?\n(אפשר לבטל אחר כך ב-↶ בטל)`)) return;
+  target = null;
+  mutate(() => { const e = emptyState(); for (const k of Object.keys(state)) delete state[k]; Object.assign(state, e); }, { sa: true });
+  $("#menuDlg").close();
+  status("השיוך של הסימן הזה אופס (↶ בטל מחזיר אותו)", 4000);
+}
+
+/* ---- using the app with no internet: keep every data file on the device ---- */
+const DATA_CACHE = "tb-data";
+const allChunkUrls = () => Object.values(INDEX.parts).flatMap(p => Object.values(p.chunks)).map(f => "data/" + f);
+let offlineBusy = false;
+async function cachedChunkCount() {
+  if (!("caches" in window) || !INDEX) return null;
+  const c = await caches.open(DATA_CACHE);
+  const have = new Set((await c.keys()).map(r => new URL(r.url).pathname));
+  const urls = allChunkUrls();
+  return { have: urls.filter(u => have.has(new URL(u, location.href).pathname)).length, total: urls.length };
+}
+async function pruneOldData() {   // data files of earlier versions of the texts
+  if (!("caches" in window) || !INDEX) return;
+  const want = new Set(allChunkUrls().map(u => new URL(u, location.href).pathname));
+  const c = await caches.open(DATA_CACHE);
+  for (const r of await c.keys()) if (!want.has(new URL(r.url).pathname)) await c.delete(r);
+}
+async function downloadAllTexts() {
+  if (offlineBusy || !("caches" in window)) return;
+  offlineBusy = true; updateMenu();
+  const c = await caches.open(DATA_CACHE);
+  const have = new Set((await c.keys()).map(r => new URL(r.url).pathname));
+  const todo = allChunkUrls().filter(u => !have.has(new URL(u, location.href).pathname));
+  let failed = 0;
+  const worker = async () => {
+    while (todo.length) {
+      const u = todo.shift();
+      try { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw 0; await c.put(u, r); }
+      catch { failed++; }
+      updateMenu();
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  offlineBusy = false; await updateMenu();
+  if (failed) status(`${failed} קבצים לא הורדו (בדוק את החיבור ונסה שוב)`, 6000);
+  else status("כל הטקסטים שמורים במכשיר – אפשר לעבוד גם בלי אינטרנט", 5000);
+}
+async function updateMenu() {
+  const lb = LS.get("lastBackup");
+  $("#lastBackup").textContent = lb ? `גיבוי אחרון: ${new Date(lb).toLocaleDateString("he-IL")}` : "עוד לא נעשה גיבוי.";
+  const cc = await cachedChunkCount();
+  const btn = $("#btnOffline");
+  if (!cc) { $("#offlineInfo").textContent = "הדפדפן הזה לא תומך בשמירת הטקסטים לשימוש בלי אינטרנט."; btn.disabled = true; return; }
+  const all = cc.have >= cc.total;
+  $("#offlineInfo").textContent = all ? "כל הטקסטים שמורים במכשיר ✓" : `שמורים במכשיר: ${cc.have} מתוך ${cc.total} קבצי טקסט${offlineBusy ? " – מוריד…" : ""}`;
+  $("#offlineBar i").style.width = (100 * cc.have / cc.total) + "%";
+  btn.disabled = all || offlineBusy;
+  $("#btnMenu").classList.toggle("warn", savedKeys.size > 0 && (!lb || Date.now() - lb > 7 * 864e5));
+  if (navigator.storage?.estimate) {
+    const e = await navigator.storage.estimate();
+    $("#storageInfo").textContent = `נפח בשימוש במכשיר: ${(e.usage / 1048576).toFixed(0)} MB · סימנים עם שיוך: ${savedKeys.size}`;
+  }
+}
+
+/* ============================== segments ============================== */
+function getSegs(k = activeDoc) {
+  if (segCache && segCache.k === k && segCache.st === state[k]) return segCache.segs;
+  const body = docs[k].body, st = state[k], b = [0, ...st.cuts, body.length], segs = [];
+  for (let i = 0; i < b.length - 1; i++) {
+    const s = b[i], e = b[i + 1], raw = body.slice(s, e), lead = raw.length - raw.trimStart().length;
+    segs.push({ i, s, e, lead, text: raw.trim(), targets: st.assign[s] || [] });
+  }
+  if (k === activeDoc) segCache = { k, st, segs };
+  return segs;
+}
+const getSegsFor = k => k === activeDoc ? getSegs() : getSegs(k);
+function invalidate() { segCache = null; pieceCache = null; buildIndex(); }
+function snapStart(text, p) {
+  if (p >= text.length) return text.length;
+  if (isWS(text[p])) { while (p < text.length && isWS(text[p])) p++; return p; }
+  while (p > 0 && !isWS(text[p - 1])) p--;
+  return p;
+}
+function snapEnd(text, p) {
+  if (p > 0 && !isWS(text[p - 1])) while (p < text.length && !isWS(text[p])) p++;
+  while (p < text.length && isWS(text[p])) p++;
+  return p;
+}
+function canSplit(p) {
+  const g = getSegs().find(g => p >= g.s && p < g.e); if (!g) return null;
+  const a = g.s + g.lead, z = a + g.text.length;
+  return p > a && p < z ? g : null;
+}
+function doSplit(p) { // inside mutate
+  const g = canSplit(p); if (!g) return false;
+  const st = state[activeDoc];
+  st.cuts.push(p); st.cuts.sort((a, b) => a - b);
+  if (st.assign[g.s]) st.assign[p] = [...st.assign[g.s]];
+  segCache = null;
+  return true;
+}
+function sortIds(ids) { const P = getPieces(); return [...new Set(ids)].filter(id => P.byId.has(id)).sort((a, b) => P.byId.get(a).order - P.byId.get(b).order); }
+
+/* ============================== suggestions ============================== */
+let pieceGrams = new Map();
+function words(text) {
+  return text.replace(/\([^)]{0,40}\)/g, " ").replace(/[^א-ת\s]/g, "").split(/\s+/)
+    .filter(Boolean).map(w => (w.length > 2 && w[0] === "ו") ? w.slice(1) : w).filter(w => w.length > 1);
+}
+function grams(ws) { const s = new Set(); for (let i = 0; i < ws.length - 1; i++) s.add(ws[i] + " " + ws[i + 1]); return s; }
+function buildIndex() {
+  suggCache.clear(); pieceGrams = new Map();
+  if (!state) return;
+  for (const p of getPieces().list) if (p.n > 0) pieceGrams.set(p.id, grams(words(p.text)));
+  // for the Beit Yosef, the Tur segments already assigned help (the B"Y quotes the Tur)
+  if (activeDoc === "BY" && state.TR) for (const g of getSegs("TR")) for (const id of g.targets) {
+    const set = pieceGrams.get(id); if (set) for (const x of grams(words(g.text))) set.add(x);
+  }
+}
+function suggestFor(g) {
+  const key = activeDoc + ":" + g.s + ":" + g.e;
+  if (suggCache.has(key)) return suggCache.get(key);
+  const gs = grams(words(g.text).slice(0, 45)); let best = null;
+  if (gs.size >= 2) for (const [id, set] of pieceGrams) {
+    let hit = 0; for (const x of gs) if (set.has(x)) hit++;
+    const score = hit / Math.min(gs.size, Math.max(set.size, 1));
+    if (hit >= 3 && score >= 0.12 && (!best || score > best.score)) best = { id, score };
+  }
+  suggCache.set(key, best);
+  return best;
+}
+
+/* ============================== undo / mutate ============================== */
+function snapshot() { return JSON.stringify({ doc: activeDoc, sel, state }); }
+function restore(snap) {
+  const o = JSON.parse(snap); state = o.state; activeDoc = o.doc; sel = o.sel; caret = null;
+  invalidate();
+  if (target && !piece(target)) target = null;
+  renderSA(); renderAll(); scheduleSave();
+}
+function mutate(fn, { sa = false } = {}) {
+  if (!state) return false;
+  const before = snapshot();
+  state = structuredClone(state); segCache = null; pieceCache = null;
+  const ok = fn();
+  if (ok === false) { state = JSON.parse(before).state; invalidate(); return false; }
+  undoStack.push(before); if (undoStack.length > 1000) undoStack.shift();
+  redoStack = [];
+  invalidate();
+  if (sa) renderSA();
+  renderAll(); scheduleSave();
+  return true;
+}
+function undo() { if (!undoStack.length) return status("אין מה לבטל"); redoStack.push(snapshot()); restore(undoStack.pop()); status("בוטל"); }
+function redo() { if (!redoStack.length) return status("אין מה לחזור"); undoStack.push(snapshot()); restore(redoStack.pop()); status("חזר"); }
+
+/* ============================== actions ============================== */
+let filterVal = "all";
+function visibleIdx() {
+  const segs = getSegs();
+  if (filterVal === "all") return segs.map(g => g.i);
+  if (filterVal === "un") return segs.filter(g => !g.targets.length).map(g => g.i);
+  if (filterVal === "target") return segs.filter(g => target && g.targets.includes(target)).map(g => g.i);
+  const n = +filterVal; return segs.filter(g => g.targets.some(id => nOf(id) === n)).map(g => g.i);
+}
+function setTargets(i, ids) {
+  const g = getSegs()[i]; if (!g) return;
+  mutate(() => { ids = sortIds(ids); if (ids.length) state[activeDoc].assign[g.s] = ids; else delete state[activeDoc].assign[g.s]; });
+  return ids;
+}
+function assign(ids, { toggle = false, advance = true } = {}) {
+  const g = getSegs()[sel]; if (!g) return;
+  let next = ids;
+  if (toggle) { const s = new Set(g.targets); for (const id of ids) s.has(id) ? s.delete(id) : s.add(id); next = [...s]; }
+  next = setTargets(sel, next);
+  status(next.length ? `מקטע ${sel + 1} ← ${next.map(id => piece(id).header).join(", ")}` : `השיוך של מקטע ${sel + 1} הוסר`);
+  if (advance && !toggle && $("#chkAdvance").checked) moveSel(1);
+}
+function selectSeifByNumber(n) {
+  const p = firstPiece(n); if (!p) return status(`אין סעיף ${toHeb(n)} בסימן זה`);
+  selectTarget(p.id);
+  if (p.nparts > 1) status(`נבחר חלק 1 של סעיף ${seifByN.get(n).label} (לסעיף יש ${p.nparts} חלקים)`, 3500);
+}
+function selectTarget(id, { scroll = true } = {}) {
+  target = id;
+  if (!target && filterVal === "target") filterVal = "all";
+  buildFilter(); renderAll();
+  if (scroll && id) scrollToPiece(id);
+}
+function scrollToPiece(id) {
+  const el = document.querySelector(`.piece[data-id="${id}"]`); if (!el) return;
+  const pane = $("#saPane"), r = el.getBoundingClientRect(), pr = pane.getBoundingClientRect();
+  if (r.top < pr.top + 60 || r.top > pr.bottom - 60) pane.scrollTop += r.top - pr.top - 60;
+}
+// the explicit "link" action: toggles the link between the selected segment and the selected SA piece
+function linkPair() {
+  const g = getSegs()[sel];
+  if (!g) return status("בחר מקטע בצד ימין");
+  if (!target) return status("בחר חלק בשולחן ערוך (צד שמאל)");
+  const has = g.targets.includes(target);
+  setTargets(sel, has ? g.targets.filter(x => x !== target) : [...g.targets, target]);
+  status(has ? `בוטל: ${DOC_NAMES[activeDoc]} ${g.i + 1} ✕ ${piece(target).header}` : `שויך: ${DOC_NAMES[activeDoc]} ${g.i + 1} ⟷ ${piece(target).header}`);
+  if (!has && $("#chkAdvance").checked) moveSel(1);
+}
+/* ---- the line between the selected segment (right) and the selected SA part (left) ---- */
+let llRaf = 0;
+function drawLink() { cancelAnimationFrame(llRaf); llRaf = requestAnimationFrame(drawLinkNow); }
+function anchorY(r, top, bottom) {   // middle of the visible part, or the pane edge if scrolled out of view
+  const t = Math.max(r.top, top), b = Math.min(r.bottom, bottom);
+  if (b > t) return { y: (t + b) / 2, vis: true };
+  return { y: r.bottom <= top ? top + 4 : bottom - 4, vis: false };
+}
+function drawLinkNow() {
+  const svg = $("#linkLine"), grey = $("#llGrey");
+  if (!state) { svg.style.display = "none"; return; }
+  const sp = $("#segPane").getBoundingClientRect(), ap = $("#saPane").getBoundingClientRect();
+  const sTop = Math.max($("#segHead").getBoundingClientRect().bottom, sp.top);
+  const aTop = Math.max($("#saPane .pane-head").getBoundingClientRect().bottom, ap.top);
+  const segs = getSegs();
+  // one connection between segment i (right) and SA piece id (left); null if either is not on screen (filtered out)
+  const ends = (i, id) => {
+    const se = document.querySelector(`.seg[data-i="${i}"]`), pe = document.querySelector(`.piece[data-id="${id}"]`);
+    if (!se || !pe) return null;
+    const sr = se.getBoundingClientRect(), pr = pe.getBoundingClientRect(), fr = pe.closest(".seif").getBoundingClientRect();
+    const a = anchorY(sr, sTop, sp.bottom), b = anchorY(pr, aTop, ap.bottom);
+    return { x1: sr.left, y1: a.y, x2: fr.right, y2: b.y, vis: a.vis && b.vis };
+  };
+  const curve = c => { const m = (c.x1 + c.x2) / 2; return `M${c.x1},${c.y1} C${m},${c.y1} ${m},${c.y2} ${c.x2},${c.y2}`; };
+
+  // grey: the other links of the selected segment, and the other segments linked to the selected part
+  const pairs = new Map();
+  const g = segs[sel];
+  if (g) for (const id of g.targets) if (id !== target) pairs.set(sel + "|" + id, [sel, id]);
+  if (target) for (const s2 of segs) if (s2.i !== sel && s2.targets.includes(target)) pairs.set(s2.i + "|" + target, [s2.i, target]);
+  let html = "";
+  for (const [i, id] of pairs.values()) {
+    const c = ends(i, id); if (!c) continue;
+    const op = c.vis ? 0.85 : 0.35;
+    html += `<path d="${curve(c)}" style="opacity:${op}"/><circle cx="${c.x1}" cy="${c.y1}" r="4" style="opacity:${op}"/><circle cx="${c.x2}" cy="${c.y2}" r="4" style="opacity:${op}"/>`;
+  }
+  grey.innerHTML = html;
+
+  // the main line between the two selections: green = linked, orange = not linked yet
+  const main = g && target ? ends(sel, target) : null;
+  for (const id of ["#llPath", "#llA", "#llB"]) $(id).style.display = main ? "" : "none";
+  if (main) {
+    const color = g.targets.includes(target) ? "#2e7d4f" : "#c27a00";
+    $("#llPath").setAttribute("d", curve(main));
+    $("#llPath").setAttribute("stroke", color);
+    $("#llPath").style.opacity = main.vis ? 1 : 0.45;
+    for (const [id, x, y] of [["#llA", main.x1, main.y1], ["#llB", main.x2, main.y2]]) { const c = $(id); c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("fill", color); }
+  }
+  svg.style.display = main || html ? "block" : "none";
+}
+function updateLinkBar() {
+  drawLinkNow();
+  const bar = $("#linkBar"); bar.classList.toggle("show", !!state);
+  if (!state) return;
+  const g = getSegs()[sel], p = target && piece(target);
+  const a = $("#lbSeg"), b = $("#lbSa"), btn = $("#btnLink");
+  a.classList.toggle("on", !!g); b.classList.toggle("on", !!p);
+  a.innerHTML = g ? `<b>${DOC_NAMES[activeDoc]} ${g.i + 1}</b>${esc(g.text.slice(0, 60))}` : "בחר מקטע (ימין)";
+  b.innerHTML = p ? `<b>${esc(p.header)}</b>${esc(p.text.slice(0, 50))}` : "בחר חלק בשו\"ע (שמאל)";
+  const has = !!(g && p && g.targets.includes(target));
+  btn.disabled = !(g && p);
+  btn.classList.toggle("unlink", has);
+  btn.textContent = has ? "✂ בטל שיוך" : "🔗 שייך";
+}
+function prevAssigned() { const segs = getSegs(); for (let i = sel - 1; i >= 0; i--) if (segs[i].targets.length) return segs[i].targets; return null; }
+function selectionIn(cls) {
+  const ws = window.getSelection(); if (!ws || ws.isCollapsed || !ws.rangeCount) return null;
+  const r = ws.getRangeAt(0);
+  const el = n => (n.nodeType === 1 ? n : n.parentElement)?.closest("." + cls);
+  const a = el(r.startContainer), b = el(r.endContainer);
+  if (!a || a !== b) return { bad: true };
+  return { el: a, start: offsetIn(a, r.startContainer, r.startOffset), end: offsetIn(a, r.endContainer, r.endOffset) };
+}
+function splitHere() {
+  // a selection inside an SA piece -> split the seif
+  const sp = selectionIn("piece-text");
+  if (sp && !sp.bad) { window.getSelection().removeAllRanges(); return splitSASelection(sp); }
+  const ss = selectionIn("seg-body");
+  if (ss) {
+    if (ss.bad) return status("סמן טקסט בתוך מקטע אחד בלבד");
+    const body = docs[activeDoc].body;
+    const i = +ss.el.closest(".seg").dataset.i, g = getSegs()[i];
+    const a = snapStart(body, g.s + g.lead + ss.start), z = snapEnd(body, g.s + g.lead + ss.end);
+    window.getSelection().removeAllRanges();
+    let first = false;
+    const ok = mutate(() => { first = doSplit(a); const y = doSplit(z); return first || y; });
+    if (!ok) return status("אי אפשר לפצל כאן");
+    sel = first ? i + 1 : i; caret = null; renderAll(); scrollSel();
+    return status("הקטע המסומן הפך למקטע נפרד");
+  }
+  if (caret == null) return status("לחץ במקום בטקסט כדי לסמן נקודת פיצול ✂, ואז Enter");
+  const p = caret, g = canSplit(p);
+  caret = null;
+  if (!g) { renderAll(); return status("אי אפשר לפצל בתחילת או בסוף מקטע"); }
+  mutate(() => doSplit(p));
+  sel = g.i + 1; renderAll(); scrollSel(); status("פוצל");
+}
+function mergePrev(i = sel) {
+  if (i <= 0) return status("זהו המקטע הראשון");
+  const segs = getSegs(), g = segs[i], p = segs[i - 1];
+  mutate(() => {
+    const st = state[activeDoc];
+    st.cuts = st.cuts.filter(c => c !== g.s);
+    const merged = [...(st.assign[p.s] || []), ...(st.assign[g.s] || [])];
+    if (merged.length) st.assign[p.s] = sortIds(merged);
+    delete st.assign[g.s];
+  });
+  sel = i - 1; caret = null; renderAll(); scrollSel(); status("מוזג עם המקטע הקודם");
+}
+/* ---- SA piece split / merge ---- */
+function splitSAat(id, localStart, localEnd = null) {
+  const p = piece(id); if (!p) return;
+  const text = seifByN.get(p.n).text;
+  const lo = p.start + p.lead, hi = lo + p.text.length;
+  const pts = [snapStart(text, lo + localStart)];
+  if (localEnd != null) pts.push(snapEnd(text, lo + localEnd));
+  const valid = pts.filter(x => x > lo && x < hi);
+  if (!valid.length) return status("אי אפשר לחלק את הסעיף בתחילתו או בסופו");
+  if (p.n === 0) return status("אין צורך לחלק את 'כללי'");
+  mutate(() => { const c = state.SA.cuts[p.n] ||= []; for (const x of valid) if (!c.includes(x)) c.push(x); c.sort((a, b) => a - b); }, { sa: true });
+  status(`סעיף ${seifByN.get(p.n).label} חולק – כעת ${getPieces().byN.get(p.n).length} חלקים. השיוכים הקיימים נשארו בחלק הראשון.`, 4000);
+}
+function splitSASelection(sp) { splitSAat(sp.el.closest(".piece").dataset.id, sp.start, sp.end); }
+function mergeSA(id) {
+  const p = piece(id); if (!p || p.part === 1) return;
+  const prev = getPieces().byN.get(p.n)[p.part - 2];
+  mutate(() => {
+    state.SA.cuts[p.n] = (state.SA.cuts[p.n] || []).filter(c => c !== p.start);
+    if (!state.SA.cuts[p.n].length) delete state.SA.cuts[p.n];
+    for (const k of ["TR", "BY"]) if (state[k]) for (const s in state[k].assign) {
+      const a = state[k].assign[s];
+      if (a.includes(id)) state[k].assign[s] = [...new Set(a.map(x => x === id ? prev.id : x))];
+    }
+  }, { sa: true });
+  if (target === id) target = prev.id;
+  renderAll(); status("החלק מוזג עם החלק הקודם (השיוכים עברו אליו)");
+}
+function moveSel(d) {
+  const vis = visibleIdx(); if (!vis.length) return;
+  let pos = vis.indexOf(sel);
+  if (pos < 0) pos = d > 0 ? vis.findIndex(x => x > sel) - 1 : vis.findIndex(x => x >= sel);
+  pos = Math.max(0, Math.min(vis.length - 1, pos + d));
+  selectSeg(vis[pos]);
+}
+function jumpUnassigned(d) {
+  const segs = getSegs(), vis = visibleIdx();
+  const list = d > 0 ? vis.filter(i => i > sel) : vis.filter(i => i < sel).reverse();
+  const t = list.find(i => !segs[i].targets.length);
+  if (t == null) return status(d > 0 ? "אין מקטעים לא-משויכים בהמשך" : "אין מקטעים לא-משויכים לפני כן");
+  selectSeg(t);
+}
+function acceptAll() {
+  const segs = getSegs(); let n = 0;
+  mutate(() => { for (const g of segs) if (!g.targets.length) { const s = suggestFor(g); if (s) { state[activeDoc].assign[g.s] = [s.id]; n++; } } return n > 0; });
+  status(n ? `שויכו ${n} מקטעים לפי ההצעות (Ctrl+Z לביטול)` : "אין הצעות למקטעים שלא שויכו");
+}
+function switchDoc(k) {
+  if (!docs[k] || k === activeDoc) return;
+  activeDoc = k; LS.set("lastDoc", k); sel = 0; caret = null; invalidate();
+  if (filterVal !== "all" && !visibleIdx().length && filterVal !== "target") filterVal = "all", buildFilter();
+  renderAll(); $("#segPane").scrollTop = 0;
+}
+function gotoSeg(k, start) {
+  switchDoc(k);
+  let i = getSegs().findIndex(g => g.s === start); if (i < 0) return;
+  if (!visibleIdx().includes(i)) { filterVal = "all"; buildFilter(); renderAll(); }
+  selectSeg(i, { noSA: true });
+}
+
+/* ============================== rendering ============================== */
+function chipHtml(id) { const p = piece(id); return `<span class="chip" data-id="${esc(id)}" style="--h:${hue(nOf(id))}" title="${esc(p?.header ?? id)}">${esc(p?.label ?? id)}</span>`; }
+function cardHtml(g, segs) {
+  const isSel = g.i === sel;
+  let body = esc(g.text);
+  if (isSel && caret != null) {
+    const k = caret - g.s - g.lead;
+    if (k > 0 && k < g.text.length) body = esc(g.text.slice(0, k)) + '<span class="caret"></span>' + esc(g.text.slice(k));
+  }
+  let head = `<span class="idx">${g.i + 1}</span>`;
+  head += g.targets.length ? g.targets.map(chipHtml).join(" ") : `<span class="chip none">לא משויך</span>`;
+  if (!g.targets.length) { const s = suggestFor(g); if (s) head += ` <span class="sugg" data-id="${esc(s.id)}" title="לחיצה בוחרת את החלק המוצע בשו&quot;ע (בלי לשייך)">הצעה: ${esc(pLabel(s.id))}</span>`; }
+  const P = getPieces();
+  const ord = ids => ids.filter(id => nOf(id) > 0).map(id => P.byId.get(id)?.order ?? 0);
+  const mine = ord(g.targets);
+  if (mine.length) for (let j = g.i - 1; j >= 0; j--) { const ps = ord(segs[j].targets); if (ps.length) { if (Math.max(...mine) < Math.min(...ps)) head += ` <span class="warnmark" title="שויך לחלק מוקדם יותר מהמקטע שלפניו – לבדוק">↺</span>`; break; } }
+  head += `<span class="tools"><button data-act="mergePrev" title="Backspace">מזג ↑</button><button data-act="mergeNext">מזג ↓</button><button data-act="clear" title="Delete">נקה שיוך</button></span>`;
+  const h = g.targets.length ? hue(nOf(g.targets[0])) : 0;
+  const cls = `seg${isSel ? " sel" : ""}${g.targets.length ? "" : " unassigned"}${target && g.targets.includes(target) ? " linked" : ""}`;
+  return `<div class="${cls}" data-i="${g.i}" style="--h:${h}"><div class="seg-head">${head}</div><div class="seg-body">${body}</div></div>`;
+}
+function renderSegs() {
+  const list = $("#segList");
+  if (!state || !docs[activeDoc]) { list.innerHTML = `<div class="empty">אין קובץ ${DOC_NAMES[activeDoc]} לסימן זה</div>`; return; }
+  const segs = getSegs();
+  if (sel >= segs.length) sel = segs.length - 1;
+  const vis = visibleIdx();
+  list.innerHTML = vis.length ? vis.map(i => cardHtml(segs[i], segs)).join("") : `<div class="empty">אין מקטעים בסינון הנוכחי</div>`;
+}
+function renderCard(i) {
+  const el = document.querySelector(`.seg[data-i="${i}"]`); if (!el) return;
+  const segs = getSegs(); el.outerHTML = cardHtml(segs[i], segs);
+}
+function renderSA() {
+  if (!state) return;
+  const pane = $("#saPane"), top = pane.scrollTop;
+  const show = $("#chkComm").checked, P = getPieces();
+  $("#saList").innerHTML = seifim.map(s => {
+    const arr = P.byN.get(s.n);
+    const pieces = arr.map(p => {
+      const multi = p.nparts > 1;
+      return `<div class="piece" data-id="${p.id}"><div class="piece-head">${multi ? `<span class="pl">חלק ${p.part}</span>` : ""}<span class="ptools">${p.part > 1 ? `<button data-sa="merge" title="איחוד עם החלק הקודם">מזג ↑</button>` : ""}</span></div><div class="piece-text${s.n === 0 ? " general" : ""}">${esc(p.text)}</div><div class="alist" data-alist="${p.id}"></div></div>`;
+    }).join("");
+    let c = "";
+    if (show && s.n > 0) for (const k of ["MA", "MB"]) { const t = comm[k].get(s.n); if (t?.text) c += `<details class="comm"><summary>${k === "MA" ? "מגן אברהם" : "משנה ברורה"}</summary><div class="ctext">${esc(t.text)}</div></details>`; }
+    return `<div class="seif" data-n="${s.n}" style="--h:${hue(s.n)}"><div class="seif-head">${s.n === 0 ? "כללי / פתיחה" : "סעיף " + esc(s.label)}<span class="counts" data-counts="${s.n}"></span></div>${pieces}${c}</div>`;
+  }).join("");
+  pane.scrollTop = top;
+  updateSA();
+}
+function updateSA() {
+  if (!state) return;
+  const counts = {}, lists = {};
+  for (const k of ["TR", "BY"]) if (state[k]) for (const g of getSegsFor(k)) {
+    for (const n of new Set(g.targets.map(nOf))) ((counts[n] ||= {})[k] = (counts[n][k] || 0) + 1);
+    for (const id of g.targets) (lists[id] ||= []).push({ k, g });
+  }
+  for (const el of document.querySelectorAll("[data-counts]")) {
+    const c = counts[+el.dataset.counts] || {};
+    el.innerHTML = ["TR", "BY"].filter(k => state[k]).map(k => `${DOC_SHORT[k]}: <b>${c[k] || 0}</b>`).join(" · ");
+  }
+  const showA = $("#chkAssigned").checked;
+  for (const el of document.querySelectorAll("[data-alist]")) {
+    const items = showA ? (lists[el.dataset.alist] || []) : [];
+    items.sort((a, b) => (a.k === b.k ? a.g.i - b.g.i : a.k === "TR" ? -1 : 1));
+    el.innerHTML = items.map(({ k, g }) => `<div class="aitem" data-doc="${k}" data-start="${g.s}" title="${esc(g.text.slice(0, 400))}"><span class="ad">${DOC_SHORT[k]} ${g.i + 1}</span><span class="at">${esc(g.text.slice(0, 140))}</span></div>`).join("");
+  }
+  for (const el of document.querySelectorAll(".piece")) {
+    const id = el.dataset.id;
+    el.classList.toggle("is-target", target === id);
+  }
+  updateLinkBar();
+}
+function renderProgress() {
+  if (!state) return;
+  $("#progress").textContent = ["TR", "BY"].filter(k => state[k]).map(k => { const s = getSegsFor(k); return `${DOC_NAMES[k]}: ${s.filter(g => g.targets.length).length}/${s.length} שויכו`; }).join("   ·   ");
+}
+function buildFilter() {
+  const f = $("#filterSelect");
+  f.innerHTML = `<option value="all">כל המקטעים</option><option value="un">רק לא-משויכים</option>` + (target ? `<option value="target">רק המשויכים ל־${esc(pLabel(target))}</option>` : "") +
+    seifim.map(s => `<option value="${s.n}">רק ${s.n ? "סעיף " + esc(s.label) : "כללי"}</option>`).join("");
+  if (![...f.options].some(o => o.value === filterVal)) filterVal = "all";
+  f.value = filterVal;
+}
+function renderTabs() {
+  for (const b of document.querySelectorAll(".tab")) { b.classList.toggle("active", b.dataset.doc === activeDoc); b.disabled = !docs[b.dataset.doc]; }
+  $("#btnUndo").disabled = !undoStack.length; $("#btnRedo").disabled = !redoStack.length;
+  $("#docTitle").textContent = DOC_NAMES[activeDoc];
+}
+function renderAll() {
+  const pane = $("#segPane"), top = pane.scrollTop;
+  renderTabs(); renderSegs(); updateSA(); renderProgress();
+  pane.scrollTop = top;
+}
+function scrollSel() {
+  const el = document.querySelector(`.seg[data-i="${sel}"]`); if (!el) return;
+  const pane = $("#segPane"), r = el.getBoundingClientRect(), pr = pane.getBoundingClientRect();
+  if (r.top < pr.top + 60 || r.top > pr.bottom - 80) pane.scrollTop += r.top - pr.top - (r.height > pr.height * 0.6 ? 70 : pr.height / 3);
+}
+function scrollSAto() {
+  // keep the SA pane still while the selected part is on screen (so several segments can be linked to it)
+  const t = target && document.querySelector(`.piece[data-id="${target}"]`);
+  if (t) { const r = t.getBoundingClientRect(), pr = $("#saPane").getBoundingClientRect(); if (r.bottom > pr.top + 40 && r.top < pr.bottom - 40) return; }
+  const g = getSegs()[sel]; if (!g) return;
+  const id = g.targets[0]; if (id == null) return;
+  const el = document.querySelector(`.piece[data-id="${id}"]`); if (!el) return;
+  const pane = $("#saPane"), r = el.getBoundingClientRect(), pr = pane.getBoundingClientRect();
+  if (r.bottom < pr.top + 60 || r.top > pr.bottom - 40) pane.scrollTop += r.top - pr.top - 60;
+}
+function selectSeg(i, { keepDom = false, noSA = false } = {}) {
+  const old = sel; sel = i;
+  const g = getSegs()[i];
+  if (caret != null && !(g && caret > g.s && caret < g.e)) caret = null;
+  if (keepDom) {
+    document.querySelector(`.seg[data-i="${old}"]`)?.classList.remove("sel");
+    document.querySelector(`.seg[data-i="${i}"]`)?.classList.add("sel");
+  } else { if (old !== i) renderCard(old); renderCard(i); }
+  updateSA(); scrollSel(); if (!noSA) scrollSAto();
+}
+
+/* ============================== DOM offset helpers ============================== */
+function offsetIn(el, node, off) { const r = document.createRange(); r.setStart(el, 0); r.setEnd(node, off); return r.toString().length; }
+function offsetFromPoint(x, y, el) {
+  let node, off;
+  if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (!p) return null; node = p.offsetNode; off = p.offset; }
+  else if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); if (!r) return null; node = r.startContainer; off = r.startOffset; }
+  else return null;
+  if (!el.contains(node)) return null;
+  return offsetIn(el, node, off);
+}
+
+/* ============================== events ============================== */
+$("#segList").addEventListener("click", e => {
+  const card = e.target.closest(".seg"); if (!card || !state) return;
+  const i = +card.dataset.i;
+  const act = e.target.closest("button[data-act]")?.dataset.act;
+  if (act) {
+    sel = i;
+    if (act === "mergePrev") mergePrev(i);
+    else if (act === "mergeNext") { if (i + 1 < getSegs().length) mergePrev(i + 1); }
+    else if (act === "clear") assign([], { advance: false });
+    return;
+  }
+  const sugg = e.target.closest(".sugg");
+  if (sugg) { selectSeg(i, { noSA: true }); selectTarget(sugg.dataset.id); return; }
+  const chip = e.target.closest(".chip[data-id]");
+  if (chip) { selectSeg(i, { noSA: true }); selectTarget(chip.dataset.id); return; }
+  const bodyEl = e.target.closest(".seg-body");
+  const ws = window.getSelection();
+  if (bodyEl && ws && !ws.isCollapsed) { selectSeg(i, { keepDom: true }); return; }
+  if (bodyEl) {
+    const off = offsetFromPoint(e.clientX, e.clientY, bodyEl);
+    if (off != null) {
+      const g = getSegs()[i];
+      const p = snapStart(docs[activeDoc].body, g.s + g.lead + off);
+      if (e.altKey || e.ctrlKey || e.metaKey || splitMode) {
+        if (!canSplit(p)) { selectSeg(i); return status("אי אפשר לפצל בתחילת או בסוף מקטע"); }
+        sel = i; caret = null; mutate(() => doSplit(p)); sel = i + 1; renderAll(); scrollSel(); status("פוצל");
+        return;
+      }
+      const old = sel; sel = i; caret = canSplit(p) ? p : null;
+      if (old !== i) renderCard(old);
+      renderCard(i); updateSA(); scrollSAto();
+      return;
+    }
+  }
+  selectSeg(i);
+});
+$("#saList").addEventListener("click", e => {
+  if (!state) return;
+  const ai = e.target.closest(".aitem"); if (ai) return gotoSeg(ai.dataset.doc, +ai.dataset.start);
+  if (e.target.closest("details")) return;
+  const pe = e.target.closest(".piece"); if (!pe) return;
+  const id = pe.dataset.id;
+  const btn = e.target.closest("button[data-sa]");
+  if (btn) { if (btn.dataset.sa === "merge") mergeSA(id); return; }
+  if (e.altKey || splitMode) {
+    const te = e.target.closest(".piece-text");
+    if (te) { const off = offsetFromPoint(e.clientX, e.clientY, te); if (off != null) splitSAat(id, off); }
+    return;
+  }
+  if (window.getSelection()?.toString()) return;
+  selectTarget(target === id ? null : id, { scroll: false });   // selection only; linking is done with the button
+});
+$("#btnLink").onclick = e => { e.currentTarget.blur(); linkPair(); };
+let splitMode = false;
+function setSplitMode(on) {
+  splitMode = on; document.body.classList.toggle("splitmode", on); $("#btnSplitMode").classList.toggle("on", on);
+  if (on) status("מצב פיצול: נגיעה בטקסט מפצלת במקום הזה. לחיצה נוספת על ✂ מכבה.", 3500);
+}
+$("#btnSplitMode").onclick = e => { e.currentTarget.blur(); setSplitMode(!splitMode); };
+$("#segPane").addEventListener("scroll", drawLink, { passive: true });
+$("#saPane").addEventListener("scroll", drawLink, { passive: true });
+window.addEventListener("resize", drawLink);
+
+let taBuf = "", taTimer = null;
+function taShow() { const el = $("#typeahead"); el.style.display = taBuf ? "block" : "none"; el.textContent = taBuf; }
+function taCommit() {
+  clearTimeout(taTimer); const b = taBuf; taBuf = ""; taShow(); if (!b) return;
+  const n = /^\d+$/.test(b) ? parseInt(b, 10) : gematria(b);
+  if (!seifByN.has(n)) return status(`אין סעיף "${b}" בסימן זה`);
+  selectSeifByNumber(n);
+}
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (t.matches?.("input, select, textarea") && !(e.ctrlKey && /^Key[ZYS]$/.test(e.code))) return;
+  if (document.querySelector("dialog[open]")) return;
+  if (e.ctrlKey || e.metaKey) {
+    if (e.code === "KeyZ" && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if (e.code === "KeyY" || (e.code === "KeyZ" && e.shiftKey)) { e.preventDefault(); redo(); }
+    else if (e.code === "KeyS") { e.preventDefault(); flushSave().then(() => status("נשמר במכשיר")); }
+    return;
+  }
+  if (!state) return;
+  if (/^[א-ת]$/.test(e.key) || /^\d$/.test(e.key)) {
+    e.preventDefault(); taBuf += e.key; taShow(); clearTimeout(taTimer); taTimer = setTimeout(taCommit, 750); return;
+  }
+  if (taBuf) {
+    if (e.key === "Enter") { e.preventDefault(); return taCommit(); }
+    if (e.key === "Escape") { e.preventDefault(); taBuf = ""; taShow(); return; }
+    if (e.key === "Backspace") { e.preventDefault(); taBuf = taBuf.slice(0, -1); taShow(); return; }
+  }
+  switch (e.code) {
+    case "Enter": case "NumpadEnter": e.preventDefault(); splitHere(); break;
+    case "ArrowDown": e.preventDefault(); caret = null; moveSel(1); break;
+    case "ArrowUp": e.preventDefault(); caret = null; moveSel(-1); break;
+    case "Tab": e.preventDefault(); jumpUnassigned(e.shiftKey ? -1 : 1); break;
+    case "Backspace": e.preventDefault(); mergePrev(); break;
+    case "Delete": e.preventDefault(); assign([], { advance: false }); break;
+    case "Escape": if (splitMode) setSplitMode(false); caret = null; window.getSelection()?.removeAllRanges(); renderCard(sel); break;
+    case "Space": e.preventDefault(); linkPair(); break;
+    case "Equal": case "NumpadAdd": {
+      e.preventDefault(); const p = prevAssigned(); if (!p) return status("אין מקטע משויך לפני מקטע זה");
+      const P = getPieces(); const maxO = Math.max(...p.map(id => P.byId.get(id).order));
+      if (e.shiftKey || e.code === "NumpadAdd") { const nx = P.list[maxO + 1]; if (!nx) return status("זהו החלק האחרון"); selectTarget(nx.id); }
+      else selectTarget(P.list[maxO].id);
+      break;
+    }
+  }
+});
+
+$("#setSelect").onchange = e => { e.target.blur(); selectSet(e.target.value); };
+$("#partSelect").onchange = e => {
+  e.target.blur();
+  const keys = refreshSetSelect(+e.target.value);
+  const last = LS.get("lastSet:" + e.target.value);
+  if (keys.length) selectSet(keys.includes(last) ? last : keys[0]);
+};
+function stepSet(d) { const o = [...$("#setSelect").options].map(o => o.value); const i = o.indexOf(curKey); if (o[i + d]) selectSet(o[i + d]); }
+$("#btnPrevSet").onclick = () => stepSet(-1);
+$("#btnNextSet").onclick = () => stepSet(1);
+for (const b of document.querySelectorAll(".tab")) b.onclick = () => switchDoc(b.dataset.doc);
+$("#btnUndo").onclick = undo;
+$("#btnRedo").onclick = redo;
+$("#btnMenu").onclick = () => { updateMenu(); $("#menuDlg").showModal(); };
+$("#btnBackup").onclick = backupAll;
+$("#btnImport").onclick = () => $("#importFile").click();
+$("#importFile").onchange = async e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) { $("#menuDlg").close(); await importFiles(f); } };
+$("#btnExport").onclick = exportAll;
+$("#btnReset").onclick = resetMapping;
+$("#btnOffline").onclick = downloadAllTexts;
+$("#btnAcceptAll").onclick = acceptAll;
+$("#btnHelp").onclick = () => $("#helpDlg").showModal();
+$("#filterSelect").onchange = e => { filterVal = e.target.value; renderAll(); e.target.blur(); };
+$("#chkComm").onchange = e => { renderSA(); e.target.blur(); };
+$("#chkAssigned").onchange = e => { updateSA(); e.target.blur(); };
+window.addEventListener("pagehide", () => { flushSave(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSave(); });
+window.addEventListener("beforeunload", e => { if (dirty) { flushSave(); e.preventDefault(); } });
+
+(async () => {
+  renderTabs();
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+    navigator.serviceWorker.register("sw.js").catch(e => console.warn("service worker:", e));
+  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+  try { await loadIndex(); }
+  catch (e) {
+    $("#segList").innerHTML = `<div class="empty">לא ניתן לטעון את רשימת הטקסטים (${esc(e.message)}).<br>אם הקובץ נפתח ישירות מהמחשב – יש לפתוח אותו דרך האתר.</div>`;
+    return;
+  }
+  try { savedKeys = new Set(await mapKeys()); } catch (e) { console.error(e); }
+  const last = LS.get("lastSet");
+  const first = sets[last] ? last : sets["P-1_S-1"] ? "P-1_S-1" : Object.keys(sets)[0];
+  await selectSet(first);
+  pruneOldData().catch(() => {});
+  updateMenu().catch(() => {});
+})();
+</script>
+</body>
+</html>

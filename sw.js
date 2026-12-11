@@ -1,0 +1,61 @@
+/* Service worker: lets the app open and work with no internet connection.
+   - The app itself (page, icons, manifest) is kept in the "tb-app-<version>" cache.
+   - The texts are kept in the "tb-data" cache. Their file names change whenever their content changes,
+     so a stored copy is always correct. The page fills this cache (each siman opened, or "download all").
+   VERSION is set by build-web.js. */
+const VERSION = "7e880ac71f4f";
+const APP_CACHE = "tb-app-" + VERSION;
+const DATA_CACHE = "tb-data";
+const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./data/index.json"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(APP_CACHE).then(c => c.addAll(APP_FILES.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("tb-app-") && k !== APP_CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+// fetch with a time limit, so a weak connection (on a train) falls back to the stored copy quickly
+function fetchWithin(req, ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("timeout")), ms);
+    fetch(req).then(r => { clearTimeout(t); resolve(r); }, err => { clearTimeout(t); reject(err); });
+  });
+}
+
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  const p = url.pathname;
+
+  // texts: stored copy first
+  if (/\/data\/P-\d+\//.test(p)) {
+    e.respondWith(caches.open(DATA_CACHE).then(async c => {
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const r = await fetch(req);
+      if (r.ok) c.put(req, r.clone());
+      return r;
+    }));
+    return;
+  }
+
+  // the page and the list of texts: the newest version when online, the stored one otherwise
+  e.respondWith((async () => {
+    const c = await caches.open(APP_CACHE);
+    const key = req.mode === "navigate" ? "./index.html" : req;
+    try {
+      const r = await fetchWithin(req, 4000);
+      if (r.ok) c.put(key, r.clone());
+      return r;
+    } catch {
+      const hit = await c.match(key, { ignoreSearch: true });
+      if (hit) return hit;
+      throw new Error("offline and not stored: " + p);
+    }
+  })());
+});
