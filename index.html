@@ -39,6 +39,8 @@
   #progress { font-size: 13px; color: var(--muted); margin-inline-start: auto; }
   #setSelect { max-width: 190px; }
   #btnSplitMode.on { background: var(--warn); color: #fff; border-color: var(--warn); }
+  #btnCut { font-weight: 700; background: var(--ok); color: #fff; border-color: var(--ok); }
+  #btnCut:disabled { background: #fff; color: var(--muted); border-color: var(--line); }
   body.splitmode .seg-body, body.splitmode .piece-text { cursor: crosshair; }
   body.splitmode #segList, body.splitmode #saList { -webkit-user-select: none; user-select: none; }
   #btnMenu.warn { border-color: var(--warn); color: var(--warn); }
@@ -124,7 +126,7 @@
     display: inline-block; width: 0; height: 1.25em; vertical-align: -0.25em;
     border-inline-start: 3px solid var(--warn); margin-inline: 1px; position: relative; animation: blink 1s steps(1) infinite;
   }
-  .caret::before { content: "✂"; position: absolute; top: -1.1em; inset-inline-start: -0.55em; font-size: 13px; color: var(--warn); }
+  .caret::before { content: "✂"; position: absolute; top: -1.15em; inset-inline-start: -0.6em; font-size: 17px; line-height: 1; color: var(--warn); background: #fff; border-radius: 4px; }
   @keyframes blink { 50% { border-color: transparent; } }
   .empty { color: var(--muted); padding: 40px 10px; text-align: center; line-height: 1.8; }
 
@@ -190,7 +192,8 @@
     <button id="btnRedo" title="Ctrl+Y">↷ חזור</button>
   </div>
   <div class="group">
-    <button id="btnSplitMode" title="כשמופעל: נגיעה בטקסט מפצלת אותו במקום הזה (מקטע בצד ימין, או סעיף בשולחן ערוך)">✂ מצב פיצול</button>
+    <button id="btnSplitMode" title="כשמופעל: נגיעה בטקסט מסמנת מקום לחיתוך (מקטע בצד ימין, או סעיף בשולחן ערוך)">✂ מצב פיצול</button>
+    <button id="btnCut" hidden disabled title="חיתוך במקום שסומן ב-✂ (Enter)">✔ חתוך כאן</button>
   </div>
   <div class="group">
     <select id="filterSelect" title="סינון מקטעים"></select>
@@ -208,7 +211,7 @@
 <main>
   <section id="segPane">
     <div class="pane-head" id="segHead"><span id="docTitle">טור</span>
-      <span class="hint mouse-only">לחיצה בטקסט + Enter = פיצול · Alt+לחיצה = פיצול מיידי</span><span class="hint touch-only">לפיצול: ✂ מצב פיצול ונגיעה בטקסט</span>
+      <span class="hint mouse-only">חיתוך: ✂ מצב פיצול, לחיצה במקום ו-Enter · Alt+לחיצה = חיתוך מיידי</span><span class="hint touch-only">לחיתוך: ✂ מצב פיצול, נגיעה במקום ו-✔ חתוך כאן</span>
     </div>
     <div id="segList"><div class="empty" id="welcome">טוען…</div></div>
   </section>
@@ -235,8 +238,8 @@
   החלק שנבחר בשו"ע נשאר בחור, כך שאפשר לבחור מקטע נוסף (גם בלשונית השנייה) וללחוץ שוב "שייך" – וכך לצרף לאותו חלק כמה מקטעים מהטור וכמה מהבית יוסף.<br>
   אם המקטע הנבחר כבר משויך לחלק הנבחר, הכפתור הופך ל-<b>✂ בטל שיוך</b>. לחיצה על תווית משויכת (למשל <span class="chip" style="--h:137">א/2</span>) בוחרת את החלק הזה.</p>
   <table>
-    <tr><td><b>פיצול מקטע</b></td><td>לחץ בטקסט (יופיע ✂) ו-<kbd>Enter</kbd>; או <kbd>Alt</kbd>/<kbd>Ctrl</kbd>+לחיצה; או סמן קטע בעכבר ו-<kbd>Enter</kbd>.</td></tr>
-    <tr><td><b>חלוקת סעיף בשו"ע</b></td><td><kbd>Alt</kbd>+לחיצה בטקסט הסעיף במקום הרצוי; או סמן קטע בסעיף ו-<kbd>Enter</kbd>. כפתור "מזג ↑" מאחד חלק עם הקודם (השיוכים עוברים אליו).</td></tr>
+    <tr><td><b>פיצול מקטע</b></td><td>הפעל <b>✂ מצב פיצול</b>, לחץ במקום החיתוך (יופיע ✂) ואז <b>✔ חתוך כאן</b> למעלה או <kbd>Enter</kbd>. בלי מצב פיצול: <kbd>Alt</kbd>/<kbd>Ctrl</kbd>+לחיצה חותכת מיד, או סמן קטע בעכבר ו-<kbd>Enter</kbd>.</td></tr>
+    <tr><td><b>חלוקת סעיף בשו"ע</b></td><td>כמו פיצול מקטע: במצב פיצול לחץ במקום בטקסט הסעיף ואז <b>✔ חתוך כאן</b>; או <kbd>Alt</kbd>+לחיצה; או סמן קטע בסעיף ו-<kbd>Enter</kbd>. כפתור "מזג ↑" מאחד חלק עם הקודם (השיוכים עוברים אליו).</td></tr>
     <tr><td><b>מיזוג מקטעים</b></td><td><kbd>Backspace</kbd> – עם הקודם; כפתורי "מזג ↑ / ↓".</td></tr>
     <tr><td><b>בחירת חלק במקלדת</b></td><td>הקלדת אות הסעיף (<kbd>י</kbd><kbd>ב</kbd>) או מספרו (<kbd>1</kbd><kbd>2</kbd>) בוחרת את החלק הראשון של הסעיף. <kbd>0</kbd> = כללי/פתיחה. <kbd>=</kbd> / <kbd>+</kbd> בוחרים את החלק של המקטע הקודם / החלק שאחריו. (בחירה בלבד – השיוך ב"שייך" / רווח.)</td></tr>
     <tr><td><b>הצעה</b></td><td>לחיצה על "הצעה: …" בוחרת את החלק המוצע (בלי לשייך).</td></tr>
@@ -247,7 +250,7 @@
   </table>
   <p>לחיצה על מקטע משויך שמופיע מתחת לחלק בשו"ע קופצת אליו. <span class="warnmark">↺</span> = שויך לחלק מוקדם יותר מהמקטע שלפניו (לבדיקה).</p>
   <h3>במכשיר מגע (אייפד)</h3>
-  <p>נגיעה בטקסט בוחרת, בדיוק כמו לחיצה. לפיצול מקטע או חלוקת סעיף: הפעל <b>✂ מצב פיצול</b> ונגע במקום הרצוי בטקסט (אפשר כמה פעמים); נגיעה נוספת בכפתור מכבה את המצב. מיזוג – בכפתורי "מזג".</p>
+  <p>נגיעה בטקסט בוחרת, בדיוק כמו לחיצה. לפיצול מקטע או חלוקת סעיף: הפעל <b>✂ מצב פיצול</b>, גע במקום החיתוך (יופיע ✂; נגיעה במקום אחר מזיזה אותו), ולחץ <b>✔ חתוך כאן</b> למעלה. אפשר להמשיך לחתוך; נגיעה נוספת ב-✂ מצב פיצול מכבה את המצב. מיזוג – בכפתורי "מזג".</p>
   <h3>שמירה וגיבוי</h3>
   <p>כל שינוי נשמר מיד <b>במכשיר הזה</b> (בדפדפן). בתפריט <b>☰ קבצים</b>:
   <b>💾 גיבוי לקובץ</b> שומר את כל השיוכים שבמכשיר לקובץ אחד; <b>📂 טעינה מקובץ</b> מכניס שיוכים מקובץ כזה – כך מעבירים עבודה בין המחשב לאייפד (לכל סימן נשמרת הגרסה החדשה יותר מבין השתיים). מומלץ לגבות מדי פעם: אם מוחקים את נתוני הדפדפן או את האפליקציה, השיוכים שבמכשיר נמחקים.</p>
@@ -334,6 +337,7 @@ let comm = { MA: new Map(), MB: new Map() };
 let state = null;
 let activeDoc = "TR";
 let sel = 0, caret = null;
+let saCaret = null;       // split mode: the cut point picked in the SA, { id, off } (off = offset in the part's text)
 let target = null;        // selected SA piece id (left side)
 let undoStack = [], redoStack = [];
 let dirty = false;
@@ -428,7 +432,7 @@ async function selectSet(key) {
   undoStack = []; redoStack = []; target = null;
   const lastDoc = LS.get("lastDoc");
   activeDoc = docs[lastDoc] ? lastDoc : docs.TR ? "TR" : "BY";
-  sel = 0; caret = null; dirty = false;
+  sel = 0; caret = null; saCaret = null; dirty = false;
   invalidate(); buildFilter(); renderSA(); renderAll();
   $("#segPane").scrollTop = 0; $("#saPane").scrollTop = 0;
   updateSaveState();
@@ -919,12 +923,8 @@ function splitHere() {
     sel = first ? i + 1 : i; caret = null; renderAll(); scrollSel();
     return status("הקטע המסומן הפך למקטע נפרד");
   }
-  if (caret == null) return status("לחץ במקום בטקסט כדי לסמן נקודת פיצול ✂, ואז Enter");
-  const p = caret, g = canSplit(p);
-  caret = null;
-  if (!g) { renderAll(); return status("אי אפשר לפצל בתחילת או בסוף מקטע"); }
-  mutate(() => doSplit(p));
-  sel = g.i + 1; renderAll(); scrollSel(); status("פוצל");
+  if (caret == null && !saCaret) return status(splitMode ? "גע קודם במקום שבו לחתוך" : "לחיתוך: ✂ מצב פיצול, בחירת מקום ו-Enter (או Alt+לחיצה)");
+  confirmCut();
 }
 function mergePrev(i = sel) {
   if (i <= 0) return status("זהו המקטע הראשון");
@@ -1031,6 +1031,12 @@ function renderCard(i) {
   const el = document.querySelector(`.seg[data-i="${i}"]`); if (!el) return;
   const segs = getSegs(); el.outerHTML = cardHtml(segs[i], segs);
 }
+function pieceTextHtml(p) {
+  if (!saCaret || saCaret.id !== p.id) return esc(p.text);
+  const lo = p.start + p.lead, k = snapStart(seifByN.get(p.n).text, lo + saCaret.off) - lo;
+  if (k <= 0 || k >= p.text.length) return esc(p.text);
+  return esc(p.text.slice(0, k)) + '<span class="caret"></span>' + esc(p.text.slice(k));
+}
 function renderSA() {
   if (!state) return;
   const pane = $("#saPane"), top = pane.scrollTop;
@@ -1039,7 +1045,7 @@ function renderSA() {
     const arr = P.byN.get(s.n);
     const pieces = arr.map(p => {
       const multi = p.nparts > 1;
-      return `<div class="piece" data-id="${p.id}"><div class="piece-head">${multi ? `<span class="pl">חלק ${p.part}</span>` : ""}<span class="ptools">${p.part > 1 ? `<button data-sa="merge" title="איחוד עם החלק הקודם">מזג ↑</button>` : ""}</span></div><div class="piece-text${s.n === 0 ? " general" : ""}">${esc(p.text)}</div><div class="alist" data-alist="${p.id}"></div></div>`;
+      return `<div class="piece" data-id="${p.id}"><div class="piece-head">${multi ? `<span class="pl">חלק ${p.part}</span>` : ""}<span class="ptools">${p.part > 1 ? `<button data-sa="merge" title="איחוד עם החלק הקודם">מזג ↑</button>` : ""}</span></div><div class="piece-text${s.n === 0 ? " general" : ""}">${pieceTextHtml(p)}</div><div class="alist" data-alist="${p.id}"></div></div>`;
     }).join("");
     let c = "";
     if (show && s.n > 0) for (const k of ["MA", "MB"]) { const t = comm[k].get(s.n); if (t?.text) c += `<details class="comm"><summary>${k === "MA" ? "מגן אברהם" : "משנה ברורה"}</summary><div class="ctext">${esc(t.text)}</div></details>`; }
@@ -1088,6 +1094,9 @@ function renderTabs() {
   $("#docTitle").textContent = DOC_NAMES[activeDoc];
 }
 function renderAll() {
+  if (saCaret && !piece(saCaret.id)) saCaret = null;
+  if (caret != null && !getSegs().some(g => caret > g.s && caret < g.e)) caret = null;
+  updateCutBtn();
   const pane = $("#segPane"), top = pane.scrollTop;
   renderTabs(); renderSegs(); updateSA(); renderProgress();
   pane.scrollTop = top;
@@ -1153,12 +1162,20 @@ $("#segList").addEventListener("click", e => {
     if (off != null) {
       const g = getSegs()[i];
       const p = snapStart(docs[activeDoc].body, g.s + g.lead + off);
-      if (e.altKey || e.ctrlKey || e.metaKey || splitMode) {
+      if (splitMode) {
+        if (!canSplit(p)) { caret = null; selectSeg(i); updateCutBtn(); return status("אי אפשר לחתוך בתחילת או בסוף מקטע"); }
+        const old = sel; sel = i; caret = p;
+        if (saCaret) { saCaret = null; renderSA(); }
+        if (old !== i) renderCard(old);
+        renderCard(i); updateSA(); updateCutBtn();
+        return;
+      }
+      if (e.altKey || e.ctrlKey || e.metaKey) {
         if (!canSplit(p)) { selectSeg(i); return status("אי אפשר לפצל בתחילת או בסוף מקטע"); }
         sel = i; caret = null; mutate(() => doSplit(p)); sel = i + 1; renderAll(); scrollSel(); status("פוצל");
         return;
       }
-      const old = sel; sel = i; caret = !isTouch && canSplit(p) ? p : null;
+      const old = sel; sel = i; caret = null;
       if (old !== i) renderCard(old);
       renderCard(i); updateSA(); scrollSAto();
       return;
@@ -1174,7 +1191,18 @@ $("#saList").addEventListener("click", e => {
   const id = pe.dataset.id;
   const btn = e.target.closest("button[data-sa]");
   if (btn) { if (btn.dataset.sa === "merge") mergeSA(id); return; }
-  if (e.altKey || splitMode) {
+  if (splitMode) {
+    const te = e.target.closest(".piece-text");
+    const off = te && offsetFromPoint(e.clientX, e.clientY, te);
+    if (off == null) return;
+    const p = piece(id), lo = p.start + p.lead, k = snapStart(seifByN.get(p.n).text, lo + off) - lo;
+    if (p.n === 0 || k <= 0 || k >= p.text.length) return status(p.n === 0 ? "אין צורך לחלק את 'כללי'" : "אי אפשר לחתוך בתחילת או בסוף החלק");
+    saCaret = { id, off };
+    if (caret != null) { caret = null; renderCard(sel); }
+    renderSA(); updateCutBtn();
+    return;
+  }
+  if (e.altKey) {
     const te = e.target.closest(".piece-text");
     if (te) { const off = offsetFromPoint(e.clientX, e.clientY, te); if (off != null) splitSAat(id, off); }
     return;
@@ -1186,8 +1214,22 @@ $("#btnLink").onclick = e => { e.currentTarget.blur(); linkPair(); };
 let splitMode = false;
 function setSplitMode(on) {
   splitMode = on; document.body.classList.toggle("splitmode", on); $("#btnSplitMode").classList.toggle("on", on);
-  if (on) status("מצב פיצול: נגיעה בטקסט מפצלת במקום הזה. לחיצה נוספת על ✂ מכבה.", 3500);
+  if (!on) { const hadSA = !!saCaret; saCaret = null; caret = null; renderCard(sel); if (hadSA) renderSA(); }
+  updateCutBtn();
+  if (on) status("מצב פיצול: גע במקום שבו לחתוך (יופיע ✂), ואז לחץ ✔ חתוך כאן למעלה.", 4500);
 }
+function updateCutBtn() {
+  const b = $("#btnCut"); b.hidden = !splitMode; b.disabled = caret == null && !saCaret;
+}
+function confirmCut() {
+  if (saCaret) { const { id, off } = saCaret; saCaret = null; splitSAat(id, off); updateCutBtn(); return; }
+  if (caret == null) return status("גע קודם במקום שבו לחתוך");
+  const p = caret, g = canSplit(p); caret = null;
+  if (!g) { renderAll(); updateCutBtn(); return status("אי אפשר לחתוך בתחילת או בסוף מקטע"); }
+  mutate(() => doSplit(p));
+  sel = g.i + 1; renderAll(); scrollSel(); updateCutBtn(); status("נחתך");
+}
+$("#btnCut").onclick = e => { e.currentTarget.blur(); confirmCut(); };
 $("#btnSplitMode").onclick = e => { e.currentTarget.blur(); setSplitMode(!splitMode); };
 $("#segPane").addEventListener("scroll", drawLink, { passive: true });
 $("#saPane").addEventListener("scroll", drawLink, { passive: true });
@@ -1227,7 +1269,7 @@ document.addEventListener("keydown", e => {
     case "Tab": e.preventDefault(); jumpUnassigned(e.shiftKey ? -1 : 1); break;
     case "Backspace": e.preventDefault(); mergePrev(); break;
     case "Delete": e.preventDefault(); assign([], { advance: false }); break;
-    case "Escape": if (splitMode) setSplitMode(false); caret = null; window.getSelection()?.removeAllRanges(); renderCard(sel); break;
+    case "Escape": if (splitMode) setSplitMode(false); caret = null; saCaret = null; window.getSelection()?.removeAllRanges(); renderCard(sel); break;
     case "Space": e.preventDefault(); linkPair(); break;
     case "Equal": case "NumpadAdd": {
       e.preventDefault(); const p = prevAssigned(); if (!p) return status("אין מקטע משויך לפני מקטע זה");
