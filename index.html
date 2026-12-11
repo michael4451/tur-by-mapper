@@ -11,6 +11,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<script>
+(function () {
+  var ios = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  function check() {
+    var app = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
+    if (!app && ios) {   // Edge's home-screen apps may not report it: no browser bars = the page is almost the whole screen
+      var land = innerWidth > innerHeight, sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+      app = innerHeight >= sh - 60;
+    }
+    document.documentElement.classList.toggle("ios-app", ios && app);
+  }
+  check(); addEventListener("resize", check);
+})();
+</script>
 <title>שיוך טור ובית יוסף לסעיפי השולחן ערוך</title>
 <style>
   :root {
@@ -42,9 +56,7 @@
   html { background: var(--panel); }
   /* iPad home-screen app: the system softens/blurs the top edge of the page, below the clock.
      Keep that band empty (plain header color), so no button sits under the blur. */
-  @supports (-webkit-touch-callout: none) {
-    @media (display-mode: standalone) { header { padding-top: 46px; } }
-  }
+  html.ios-app header { padding-top: 56px; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--ui-font); }
   body { display: flex; flex-direction: column; height: 100dvh; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
