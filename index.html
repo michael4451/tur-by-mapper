@@ -40,6 +40,11 @@
     --chipBgL: 24%; --chipFgL: 82%; --chipBdL: 40%; --sepL: 34%; --plL: 72%;
     color-scheme: dark; }
   html { background: var(--panel); }
+  /* iPad home-screen app: the system softens/blurs the top edge of the page, below the clock.
+     Keep that band empty (plain header color), so no button sits under the blur. */
+  @supports (-webkit-touch-callout: none) {
+    @media (display-mode: standalone) { header { padding-top: 46px; } }
+  }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--ui-font); }
   body { display: flex; flex-direction: column; height: 100dvh; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
